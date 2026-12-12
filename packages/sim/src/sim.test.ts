@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createAgent, DIFFICULTIES } from './ai.ts';
 import { CELLS, CORE, JUNGLE, JUNGLE_HALVES, LANES, N_CELLS, NEIGHBOURS, STRUCTURE_SITES, distance, isLane, mirror, opposite, stepHome, stepToward } from './board.ts';
 import {
-  CAMP_IDS, CARDS_KEPT, DOUBLED, DRAW_EVERY, FIGHT_EVERY, MANA_PER_PHASE, STAPLES, WAVE_SIZE, XP_UNIT, buildDeck, campDef, lineups,
+  CAMP_IDS, CARDS_KEPT, DOUBLED, DRAW_EVERY, FIGHT_EVERY, MANA_EVERY, MANA_MAX, STAPLES, WAVE_SIZE, XP_UNIT, buildDeck, campDef, lineups,
   type CardId, type HeroId,
 } from './content.ts';
 import { awardXp, kill, maxHp, stats } from './hero.ts';
@@ -109,14 +109,25 @@ describe('map phase', () => {
     const s = toFight(createMatch(5));
     expect(s.mapTick).toBe(FIGHT_EVERY);
     expect(s.sides[0].hand).toHaveLength(Math.floor(FIGHT_EVERY / DRAW_EVERY));
-    expect(s.sides[0].mana).toBe(MANA_PER_PHASE);
+    expect(s.sides[0].mana).toBe(FIGHT_EVERY / MANA_EVERY);
   });
 
-  it('carries over at most 5 cards and 10 mana, cutting the hand as the strategy goes in', () => {
+  it('builds mana on the map, 1 every 5 ticks, up to 20', () => {
+    const s = begun(5);
+    idle(s, (x) => x.mapTick === MANA_EVERY - 1);
+    expect(s.sides.map((me) => me.mana)).toEqual([0, 0]);
+    idle(s, (x) => x.mapTick === MANA_EVERY);
+    expect(s.sides.map((me) => me.mana)).toEqual([1, 1]);
+    s.sides[0].mana = MANA_MAX;
+    idle(s, (x) => x.mapTick === 2 * MANA_EVERY);
+    expect(s.sides.map((me) => me.mana)).toEqual([MANA_MAX, 2]);
+  });
+
+  it('carries over at most 5 cards and keeps unspent mana up to 20, cutting the hand as the strategy goes in', () => {
     const s = toFight(toFight(createMatch(5)), 2);
     const drawn = Math.floor(2 * FIGHT_EVERY / DRAW_EVERY) - Math.floor(FIGHT_EVERY / DRAW_EVERY);
     expect(s.sides[0].hand).toHaveLength(CARDS_KEPT + drawn);
-    expect(s.sides[0].mana).toBe(20);
+    expect(s.sides[0].mana).toBe(MANA_MAX);
     idle(s, (x) => x.stage === 'strategy' && x.phase === 'plan');
     expect(s.sides[0].hand).toHaveLength(CARDS_KEPT + drawn);
     advance(s, [{ type: 'commit', side: 0, discard: [s.sides[0].hand.length - 1] }]);

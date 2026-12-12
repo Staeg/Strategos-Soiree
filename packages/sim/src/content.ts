@@ -10,8 +10,9 @@ export const WAVE_EVERY = 8;
 export const WAVE_SIZE = 12;
 export const MAX_MAP_TICKS = 3000;
 
-export const MANA_PER_PHASE = 10;
-export const MANA_KEPT = 10;
+/** Both sides gain 1 mana every MANA_EVERY map ticks, up to MANA_MAX held. */
+export const MANA_EVERY = 5;
+export const MANA_MAX = 20;
 export const CARDS_KEPT = 5;
 
 /** Permille chance, per map tick, that a minion strikes. */

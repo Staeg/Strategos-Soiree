@@ -70,7 +70,7 @@ then free minions march, then camps refill, waves spawn, cards are drawn.
   until it is cleared or seen empty; then the jungler picks as below.
 - **Encounters**: when heroes of both sides stand together on a jungle cell
   (usually a jungler raiding in aggressive stance), a fight phase starts at
-  once with the cards and mana the sides hold (no new mana). Heroes walking
+  once with the cards and mana the sides hold. Heroes walking
   home never start one. When any fight phase ends with both sides still on a
   jungle cell, the hero lowest on HP there walks home, until only one side
   holds the cell.
@@ -81,7 +81,7 @@ then free minions march, then camps refill, waves spawn, cards are drawn.
   shared between them; a creep gives its camp's XP, shared; hero kills 10 + 10 shared; a fallen tower 10
   to every enemy hero. Every 10 XP: +1 DMG, +10 HP, +1 RES (a tenth of the
   original rate). Shared XP is stored in 60ths so splits stay exact.
-- Every 7 ticks both sides draw. A fight phase starts 50 ticks after the
+- Every 7 ticks both sides draw; every 5 ticks both gain 1 mana, up to 20. A fight phase starts 50 ticks after the
   last one ended (the first at tick 50). **(gap fill)** At 3000 ticks the side
   with more structure HP left wins.
 
@@ -119,9 +119,9 @@ jungle and laners in their lanes. Over 200 seeds:
 
 The match opens on a strategy stage, before the first map tick. Every fight
 phase after it runs three stages; in each, both sides commit blind, then
-everything is revealed. A scheduled fight phase gives both sides 10 mana (up
-to 10 more carried over), spent across all three stages; an encounter gives
-none. Every card names the stages it can be played in. A side holding no
+everything is revealed. Mana is spent from what each side has built up on
+the map (1 every 5 ticks, up to 20 held), across all three stages; a fight
+phase grants none of its own. Every card names the stages it can be played in. A side holding no
 card for motion or play is in at once for that stage.
 
 1. **Motion**: move cards (Sprint, Roam, the special moves, Shadow Step,
