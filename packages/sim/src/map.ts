@@ -1,7 +1,7 @@
 import { CORE, LANES, LANES_AT, NEIGHBOURS, laneCell, distance, stepHome, stepToward } from './board.ts';
 import {
   BASE_HEAL, MINION_DMG, MINION_STRIKE, ROLE_LANE, STANCES,
-  TOWER_DMG, WAVE_EVERY, WAVE_SIZE, XP_MINION, XP_TOWER, campDef, heroDef, type MapOp,
+  TOWER_DMG, WAVE_EVERY, WAVE_GROWTH, WAVE_SIZE, XP_MINION, XP_TOWER, campDef, heroDef, type MapOp,
 } from './content.ts';
 import { alive, awardXp, foe, heal, heroesOn, idiv, kill, maxHp, mitigate, stats } from './hero.ts';
 import { addCharge, aura, boon, grow, shadowCell } from './powers.ts';
@@ -46,7 +46,8 @@ export function mapTick(s: MatchState): void {
   }
   if ((s.mapTick - 1) % WAVE_EVERY === 0) {
     for (const lane of [0, 1, 2] as const) {
-      s.minions.push({ lane, pos: 0, side: 0, n: WAVE_SIZE }, { lane, pos: LANES[lane].length - 1, side: 1, n: WAVE_SIZE });
+      const size = (side: Side) => WAVE_SIZE + WAVE_GROWTH * s.structures.filter((st) => st.lane === lane && st.side !== side && st.hp <= 0).length;
+      s.minions.push({ lane, pos: 0, side: 0, n: size(0) }, { lane, pos: LANES[lane].length - 1, side: 1, n: size(1) });
     }
   }
   tidyMinions(s);
@@ -102,9 +103,9 @@ function laneGoal(s: MatchState, h: Hero, lane: LaneId, vis: boolean[]): number 
  * Laning: a non-jungler standing on a lane cell with no allied minions on it
  * or further ahead along that lane is exposed. Every enemy hero on its cell
  * gets a free hit, and it withdraws a cell towards home. A hero under its own
- * tower is never exposed: it holds, and the enemy heroes there hit the tower
- * instead. Everyone exposed is found first, so two heroes caught out together
- * trade hits evenly.
+ * tower is never exposed: it holds, and the tower shoots the enemy heroes
+ * there that no minion shields. Everyone exposed is found first, so two
+ * heroes caught out together trade hits evenly.
  */
 function laning(s: MatchState): void {
   const contested = (h: Hero) => alive(h) && h.role !== 'jungle' && h.cell !== CORE[0] && h.cell !== CORE[1]
@@ -112,13 +113,6 @@ function laning(s: MatchState): void {
   const towerOf = (h: Hero) => s.structures.findIndex((st) => st.cell === h.cell && st.side === h.side && st.hp > 0);
   const exposed = s.heroes.filter((h) => contested(h) && towerOf(h) < 0 && uncovered(s, h));
   const hits = exposed.map((h) => heroesOn(s, h.cell, foe(h.side)).map((e) => ({ by: e, amount: mitigate(stats(e).dmg, stats(h).res) })));
-  // Each tower shielding a hero takes the free hits of every enemy hero beside it, once.
-  const sieges = new Map<number, number>();
-  for (const h of s.heroes) {
-    const ti = contested(h) && uncovered(s, h) ? towerOf(h) : -1;
-    if (ti >= 0 && !sieges.has(ti)) sieges.set(ti, heroesOn(s, h.cell, foe(h.side)).reduce((n, e) => n + stats(e).dmg, 0));
-  }
-  for (const [ti, amount] of [...sieges].sort((a, b) => a[0] - b[0])) damageStructure(s, ti, amount, 'hero');
   exposed.forEach((h, i) => {
     const lane = LANES_AT[h.cell]![0]!;
     const path = LANES[lane];
@@ -310,7 +304,8 @@ export function damageStructure(s: MatchState, index: number, amount: number, by
 
 /**
  * Every cell fights at once. Heroes clear 1 or 2 minions by stance (or hit
- * a camp for 1 or 2 times their DMG), or chip a structure no minion shields.
+ * a camp for 1 or 2 times their DMG), or help their own wave chip a
+ * structure no enemy minion shields.
  * Camp creeps strike on a fixed beat, every creep at once. Each minion strikes with a
  * 10% chance: an enemy minion if any, else the structure, else a hero (and a
  * minion that strikes a hero stays put this tick, which staggers waves).
@@ -346,9 +341,9 @@ function skirmish(s: MatchState): number[] {
     const clear = st.clear + boon(s, h, 'clear');
     if (at(h.cell, enemy) > 0) {
       kill1(h.cell, enemy, clear);
-      if (aura(s, h, 'carve')) addCharge(s, h, Math.min(clear, at(h.cell, enemy)));
+      if (aura(s, h, 'carve')) addCharge(s, h, Math.min(clear, at(h.cell, enemy)) * (boon(s, h, 'etch') || 1));
     } else if (camp >= 0) campDamage[camp]![h.side] += mitigate(stats(h).dmg * clear, campDef(s.camps[camp]!.kind).res);
-    if (si >= 0 && st.siege > 0 && s.structures[si]!.side === enemy && at(h.cell, enemy) === 0) hitStructure(si, st.siege, true);
+    if (si >= 0 && st.siege > 0 && s.structures[si]!.side === enemy && at(h.cell, enemy) === 0 && at(h.cell, h.side) > 0) hitStructure(si, st.siege, true);
   }
 
   s.minions.forEach((m, i) => {

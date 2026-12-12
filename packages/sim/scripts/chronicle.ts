@@ -57,6 +57,8 @@ export interface GameRecord {
   firstTower: { tick: number; side: Side } | null;
   /** Structure HP each side has lost by map tick 200 and 400, if the match lasted. */
   structureLost: Record<number, [number, number]>;
+  /** Each side's total XP at map tick 200 and 400. */
+  xpAt: Record<number, [number, number]>;
   structureBy: Record<string, number>;
   minionKills: number;
   heroes: HeroLine[];
@@ -94,7 +96,7 @@ export function playChronicled(seed: number, agents: [Agent, Agent], teams?: [He
 
   const rec: GameRecord = {
     seed, luck, teams: [s.heroes.filter((h) => h.side === 0).map((h) => h.id), s.heroes.filter((h) => h.side === 1).map((h) => h.id)],
-    winner: null, ticks: 0, firstBlood: null, firstTower: null, structureLost: {}, structureBy: {}, minionKills: 0,
+    winner: null, ticks: 0, firstBlood: null, firstTower: null, structureLost: {}, xpAt: {}, structureBy: {}, minionKills: 0,
     heroes, cards: [], notes, fightPhases: 0, fightKills: [], text: '',
   };
   say(`# Seed ${seed}${luck !== seed ? ` (luck ${luck})` : ''}`);
@@ -281,6 +283,7 @@ export function playChronicled(seed: number, agents: [Agent, Agent], teams?: [He
       if (s.mapTick === mark && rec.structureLost[mark] === undefined) {
         const lost = (side: Side) => s.structures.filter((st) => st.side === side).reduce((t, st) => t + st.maxHp - st.hp, 0);
         rec.structureLost[mark] = [lost(0), lost(1)];
+        rec.xpAt[mark] = [xpOf(s, 0), xpOf(s, 1)];
       }
     }
     if (s.phase === 'plan' && (prevPhase !== 'plan' || prevStage !== s.stage)) openStage();

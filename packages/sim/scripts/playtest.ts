@@ -1,8 +1,9 @@
 /**
- * Playtests: `npm run playtest -- <label> [games=32] [first=1] [workers=4]`.
- * Strategist plays Strategist over consecutive seeds (the seed's low five
- * bits pick which of each role's heroes plays for which side, so 32 seeds
- * cover every match-up), each match written as a chronicle to
+ * Playtests: `npm run playtest -- <label> [games=64] [first=1] [workers=4]`.
+ * Strategist plays Strategist over consecutive seeds. Seeds come in pairs
+ * that play one match-up from both sides: seeds 2k+1 and 2k+2 field the
+ * lineups of `lineups(k)`, the second with the sides swapped, so 64 seeds
+ * cover all 32 match-ups both ways. Each match is written as a chronicle to
  * playtests/<label>/games/, with every number the report needs in
  * playtests/<label>/records.json. `report.ts` reads those.
  *
@@ -12,14 +13,14 @@
 import { fork } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { Strategist } from '../src/index.ts';
+import { Strategist, lineups, type HeroId } from '../src/index.ts';
 import { playChronicled, type GameRecord } from './chronicle.ts';
 
 const args = process.argv.slice(2);
 const flag = (k: string) => { const i = args.indexOf(k); if (i < 0) return undefined; const v = args[i + 1]; args.splice(i, 2); return v; };
 const luckRuns = Number(flag('--luck') ?? 0);
 const shard = flag('--shard');
-const [label = 'scratch', gamesArg = '32', firstArg = '1', workersArg = '4'] = args;
+const [label = 'scratch', gamesArg = '64', firstArg = '1', workersArg = '4'] = args;
 const games = Number(gamesArg), first = Number(firstArg), workers = Number(workersArg);
 const root = join(import.meta.dirname, '..', '..', '..', 'playtests', label);
 
@@ -35,7 +36,9 @@ if (shard !== undefined) {
   const out: GameRecord[] = [];
   jobs.forEach((job, i) => {
     if (i % n !== k) return;
-    const r = playChronicled(job.seed, [new Strategist(job.seed * 2), new Strategist(job.seed * 2 + 1)], undefined, job.luck, !luckRuns);
+    const [a, b] = lineups((job.seed - 1) >> 1);
+    const teams: [HeroId[], HeroId[]] = (job.seed - 1) % 2 ? [b, a] : [a, b];
+    const r = playChronicled(job.seed, [new Strategist(job.seed * 2), new Strategist(job.seed * 2 + 1)], teams, job.luck, !luckRuns);
     if (!luckRuns) writeFileSync(join(root, 'games', `seed-${String(job.seed).padStart(3, '0')}.md`), r.text);
     out.push({ ...r, text: '' });
   });

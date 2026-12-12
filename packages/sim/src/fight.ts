@@ -1,7 +1,7 @@
 import { CORE, LANES, LANES_AT, NEIGHBOURS, distance } from './board.ts';
 import { AGGRESSIVE_LENGTH, SQUAD_MINION, heroDef, type ArmedOp, type FightOp, type TriggerOp } from './content.ts';
 import { alive, foe, heal, idiv, kill, maxHp, mitigate, stats } from './hero.ts';
-import { nearestJungle } from './powers.ts';
+import { addCharge, nearestJungle } from './powers.ts';
 import { randInt, shuffle } from './rng.ts';
 import type { Armed, Engagement, FightFx, Hit, Hero, MatchState, Side, Squad } from './types.ts';
 
@@ -24,7 +24,9 @@ export function startClash(s: MatchState): void {
       const h = s.heroes[uid]!;
       h.fx.turns = 0;
       h.fx.lastTurn = 0;
-      h.fx.nextTurn = interval(s, h);
+      // A stalled hero (Stopped Clock) loses its first turns.
+      h.fx.nextTurn = interval(s, h) * (1 + h.fx.stalled);
+      h.fx.stalled = 0;
     }
     for (const uid of e.members) for (const a of take(s.heroes[uid]!)) arm(s, s.heroes[uid]!, e, a);
   }
@@ -104,6 +106,22 @@ function arm(s: MatchState, h: Hero, e: Engagement, { op, target }: { op: ArmedO
     case 'opening':
       fx.opening = true;
       return;
+    case 'seal':
+      if (!inFight) return;
+      t!.fx.waxed = true;
+      t!.fx.slowPct = Math.max(t!.fx.slowPct, op.pct);
+      t!.fx.slowUntil = Math.max(t!.fx.slowUntil, op.ticks);
+      t!.fx.nextTurn = interval(s, t!);
+      return;
+    case 'taunt':
+      for (const v of living(s, e, foe(h.side))) [v.fx.focus, v.fx.focusUntil] = [h.uid, op.ticks];
+      return;
+    case 'charm': {
+      const foes = living(s, e, foe(h.side));
+      const v = op.who === 'target' ? (inFight ? t : undefined) : foes.length ? foes.reduce((a, b) => (stats(b).dmg > stats(a).dmg ? b : a)) : undefined;
+      if (v) v.fx.charmUntil = Math.max(v.fx.charmUntil, op.ticks);
+      return;
+    }
     case 'procession': {
       let left = op.n;
       const cells = [h.cell, ...NEIGHBOURS[h.cell]!.filter((c) => c >= 0)];
@@ -180,15 +198,15 @@ function close(s: MatchState, e: Engagement): void {
 
 /** Clears everything that lasts only for one engagement. */
 function calm(h: Hero): void {
-  const { shield, evadeAfter, aloof, armed, opening } = h.fx;
-  h.fx = { ...freshFx(), shield, evadeAfter, aloof, armed, opening };
+  const { shield, evadeAfter, aloof, armed, opening, stalled } = h.fx;
+  h.fx = { ...freshFx(), shield, evadeAfter, aloof, armed, opening, stalled };
 }
 
 export const freshFx = (): FightFx => ({
-  engagement: -1, shield: 0, evadeAfter: 99, aloof: false, armed: [], opening: false,
+  engagement: -1, shield: 0, evadeAfter: 99, aloof: false, armed: [], opening: false, stalled: 0,
   dmgPct: 0, surgePct: 0, surgeUntil: 0, res: 0, spd: 0, focus: -1, focusUntil: 0,
   slowPct: 0, slowSpd: 0, slowUntil: 0, exposePct: 0, exposeUntil: 0, firstHitPct: 0, fadeAt: -1,
-  swooned: false, muted: 0, undying: false, burn: 0, nextTurn: 0, lastTurn: 0, turns: 0,
+  swooned: false, charmUntil: 0, waxed: false, muted: 0, undying: false, burn: 0, nextTurn: 0, lastTurn: 0, turns: 0,
 });
 
 /** Fade: the hero slips out to the nearest jungle cell. */
@@ -214,14 +232,15 @@ function turn(s: MatchState, h: Hero, e: Engagement): void {
   let hits: Hit[] | null = null;
   let again = false;
 
-  if (fx.swooned) {
+  const charmed = s.fightTick <= fx.charmUntil;
+  if (fx.swooned || charmed) {
     fx.swooned = false;
     const friends = living(s, e, h.side).filter((a) => a !== h);
     const friend = friends.length ? friends[randInt(s.rng.fight, friends.length)]! : undefined;
     s.events.push({ type: 'act', uid: h.uid, kind, hits: friend ? [damage(s, friend, power(s, h))] : [] });
     return aftermath(s, e);
   }
-  if (fx.opening || fx.turns % def.fight.every === 0) {
+  if (fx.opening || e.blaze || fx.turns % def.fight.every === 0) {
     fx.opening = false;
     if (fx.muted > 0) fx.muted--;
     else {
@@ -236,8 +255,11 @@ function turn(s: MatchState, h: Hero, e: Engagement): void {
     if (!hits.length) return;
   }
   s.events.push({ type: 'act', uid: h.uid, kind, hits });
+  ledger(s, h, e, hits);
   aftermath(s, e);
-  if (again && alive(h) && !e.over) turn(s, h, e);
+  // Another turn only for a kill that stuck: not one an undying or reprieved hero shrugged off.
+  const killed = hits.some((x) => x.uid >= 0 && x.uid !== h.uid && !alive(s.heroes[x.uid]!));
+  if (again && killed && alive(h) && !e.over) turn(s, h, e);
 }
 
 /** A basic attack on the focus, else on a random enemy hero or drafted minion. */
@@ -275,6 +297,16 @@ function squadTurn(s: MatchState, q: Squad, e: Engagement): void {
   }
   s.events.push({ type: 'squad', id: e.id, side: q.side, hits });
   aftermath(s, e);
+}
+
+/** Ledger heroes (Carrion Abacus) bank a charge for every hit an ally of theirs lands on an enemy hero in their fight. */
+function ledger(s: MatchState, h: Hero, e: Engagement, hits: Hit[]): void {
+  const landed = hits.filter((x) => x.uid >= 0 && s.heroes[x.uid]!.side !== h.side && x.amount + x.shield > 0).length;
+  if (!landed) return;
+  for (const a of living(s, e, h.side)) {
+    const op = heroDef(a.id).fight.op;
+    if (a !== h && op.op === 'strike' && op.ledger) addCharge(s, a, landed, op.ledger);
+  }
 }
 
 /** After any blow: triggered ultimates react, the fallen fall, the drafted dead are cleared. */
@@ -354,7 +386,8 @@ function fightOp(s: MatchState, h: Hero, e: Engagement, op: FightOp): { hits: Hi
     case 'strike': {
       const t = pick(s, h, e, op.pick);
       if (!t) return null;
-      const hit = damage(s, t, scaled(op.pct + (op.perCharge ?? 0) * h.charge), op.pierce);
+      const missing = op.low ? 100 - idiv(h.hp * 100, maxHp(h)) : 0;
+      const hit = damage(s, t, scaled(op.pct + (op.perCharge ?? 0) * h.charge + (op.low ?? 0) * missing), op.pierce);
       const hits = [hit];
       if (op.spend) h.charge = Math.max(0, h.charge - op.spend);
       if (op.drain) {
@@ -372,7 +405,7 @@ function fightOp(s: MatchState, h: Hero, e: Engagement, op: FightOp): { hits: Hi
       return done([...foes.map((f) => damage(s, f, raw)), ...squadHits(s, e, foe(h.side), raw)]);
     }
     case 'mend': {
-      const hurt = allies.filter((a) => a.hp < maxHp(a));
+      const hurt = allies.filter((a) => a.hp < maxHp(a) && !a.fx.waxed);
       if (!hurt.length) return null;
       const t = hurt.reduce((a, b) => (b.hp * maxHp(a) < a.hp * maxHp(b) ? b : a));
       const amount = Math.min(scaled(op.pct), maxHp(t) - t.hp);
@@ -381,7 +414,9 @@ function fightOp(s: MatchState, h: Hero, e: Engagement, op: FightOp): { hits: Hi
       return done([{ uid: t.uid, amount: -amount, shield: 0 }]);
     }
     case 'ward': {
-      const t = allies.reduce((a, b) => (b.hp < a.hp ? b : a));
+      const open = allies.filter((a) => !a.fx.waxed);
+      if (!open.length) return null;
+      const t = open.reduce((a, b) => (b.hp < a.hp ? b : a));
       const amount = op.amount + scaled(op.pct);
       t.fx.shield += amount;
       return done([{ uid: t.uid, amount: 0, shield: amount }]);
@@ -398,7 +433,9 @@ function fightOp(s: MatchState, h: Hero, e: Engagement, op: FightOp): { hits: Hi
       if (!t || h.charge < cost) return null;
       h.charge -= cost;
       t.fx.muted++;
-      return done([{ uid: t.uid, amount: 0, shield: 0 }]);
+      const stolen = heroDef(t.id).fight.op;
+      const echo = op.steal && stolen.op !== 'unmake' ? fightOp(s, h, e, stolen) : null;
+      return done([{ uid: t.uid, amount: 0, shield: 0 }, ...(echo?.hits ?? [])], echo?.again);
     }
   }
 }

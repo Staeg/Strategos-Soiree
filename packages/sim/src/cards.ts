@@ -1,6 +1,6 @@
 import { N_CELLS, distance } from './board.ts';
-import { CARDS_KEPT, CARD_OWNER, FIGHT_EVERY, ROLE_LANE, cardDef, heroDef, isArmed, type CardOp } from './content.ts';
-import { alive, atBase, foe, heal, kill, maxHp, mitigate, stats } from './hero.ts';
+import { CARDS_KEPT, CARD_OWNER, ENCOUNTER_INITIATIVE, ENCOUNTER_LENGTH, FIGHT_EVERY, ROLE_LANE, cardDef, heroDef, initiativeOf, isArmed, type CardOp } from './content.ts';
+import { alive, atBase, foe, heal, heroesOn, kill, maxHp, mitigate, stats } from './hero.ts';
 import { damageStructure } from './map.ts';
 import { addBoon, addCharge, heroSeen, shadowCell } from './powers.ts';
 import { randInt } from './rng.ts';
@@ -20,10 +20,16 @@ export const ALL_AT_ONCE = -1;
 export function resolveNext(s: MatchState): void {
   const initiative = s.pending.shift()!;
   s.initiative = initiative;
-  const plays = s.sides.flatMap((side) => side.plays.filter((p) => initiative === ALL_AT_ONCE || cardDef(p.card).initiative === initiative));
+  const plays = s.sides.flatMap((side) => side.plays.filter((p) => initiative === ALL_AT_ONCE || initiativeOf(p) === initiative));
   const seen = [visibility(s, 0), visibility(s, 1)] as const;
   const aimed = plays.map((p) => (p.cancelled ? 'cancelled' : aim(s, p, initiative, seen[p.side])));
   const engages: Aimed[] = [];
+  if (initiative === ENCOUNTER_INITIATIVE && s.encounter >= 0) {
+    const brawl = heroesOn(s, s.encounter).filter((h) => !h.fx.aloof && h.fx.evadeAfter >= initiative);
+    if (brawl.some((h) => h.side === 0) && brawl.some((h) => h.side === 1)) {
+      engages.push({ source: brawl[0]!, target: null, structure: null, members: brawl.map((h) => h.uid), cell: s.encounter, length: ENCOUNTER_LENGTH, duel: false, blaze: false });
+    }
+  }
   aimed.forEach((a, i) => {
     const play = plays[i]!;
     s.events.push({ type: 'card', play, fizzle: typeof a === 'string' ? a : null });
@@ -46,6 +52,7 @@ interface Aimed {
   cell: number;
   length: number;
   duel: boolean;
+  blaze: boolean;
 }
 
 function aim(s: MatchState, p: Play, initiative: number, seen: boolean[]): Aimed | Fizzle {
@@ -74,7 +81,7 @@ function aim(s: MatchState, p: Play, initiative: number, seen: boolean[]): Aimed
     if (def.aim === 'siege' && structure.side === p.side) return 'target';
   } else if (def.aim !== 'none') return 'target';
 
-  const out: Aimed = { source, target, structure, members: [], cell: -1, length: 0, duel: false };
+  const out: Aimed = { source, target, structure, members: [], cell: -1, length: 0, duel: false, blaze: false };
   for (const op of def.effect) {
     switch (op.op) {
       case 'engage': {
@@ -89,14 +96,19 @@ function aim(s: MatchState, p: Play, initiative: number, seen: boolean[]): Aimed
         out.cell = op.pull ? source.cell : target.cell;
         out.length = op.length;
         out.duel = op.duel === true;
+        out.blaze = op.blaze === true;
         break;
       }
-      case 'strike': case 'unwrite':
+      case 'strike': case 'unwrite': case 'stall': case 'erase':
         if (!target) return 'target';
         if (distance(source.cell, target.cell) > op.reach) return 'reach';
         break;
       case 'evade':
         if (op.reach !== undefined && (!target || distance(source.cell, target.cell) > op.reach)) return 'reach';
+        break;
+      case 'rescue':
+        if (!target || target === source) return 'target';
+        if (distance(source.cell, target.cell) > op.reach) return 'reach';
         break;
       case 'shell':
         if (distance(source.cell, target?.cell ?? structure!.cell) > op.reach) return 'reach';
@@ -131,7 +143,7 @@ function applyOp(s: MatchState, p: Play, a: Aimed, op: CardOp): void {
       return;
     case 'evade': {
       const h = op.reach === undefined ? src : a.target!;
-      h.fx.evadeAfter = Math.min(h.fx.evadeAfter, cardDef(p.card).initiative);
+      h.fx.evadeAfter = Math.min(h.fx.evadeAfter, initiativeOf(p));
       if (op.reach !== undefined) h.fx.aloof = true;
       return;
     }
@@ -151,7 +163,8 @@ function applyOp(s: MatchState, p: Play, a: Aimed, op: CardOp): void {
       if (a.structure) return damageStructure(s, s.structures.indexOf(a.structure), op.amount, 'card');
       const t = a.target!;
       if (!alive(t)) return;
-      const amount = mitigate(op.amount, stats(t).res + t.fx.res);
+      const raw = op.amount + (op.op === 'strike' && op.pct ? Math.floor((stats(src).dmg * op.pct) / 100) : 0);
+      const amount = mitigate(raw, stats(t).res + t.fx.res);
       t.hp -= amount;
       s.events.push({ type: 'hurt', uid: t.uid, amount, by: 'card' });
       if (t.hp <= 0) kill(s, t, [src]);
@@ -159,18 +172,41 @@ function applyOp(s: MatchState, p: Play, a: Aimed, op: CardOp): void {
     }
     case 'charge':
       return addCharge(s, src, op.n, op.max);
-    case 'rewind': {
-      const o = src.origin;
-      if (o.respawnAt >= 0) return;
-      if (!alive(src)) {
-        src.respawnAt = -1;
-        s.events.push({ type: 'respawn', uid: src.uid });
-      }
-      src.hp = Math.min(o.hp, maxHp(src));
-      src.cell = o.cell;
-      src.retreating = false;
+    case 'rewind':
+      for (const h of new Set([src, ...(op.ally && a.target ? [a.target] : [])])) rewind(s, h);
+      return;
+    case 'refresh':
+      src.ultReadyAt = Math.min(src.ultReadyAt, s.fightPhase);
+      return;
+    case 'hasten':
+      return;
+    case 'stall':
+      a.target!.fx.stalled += op.turns;
+      return;
+    case 'rescue': {
+      const t = a.target!;
+      t.cell = src.cell;
+      t.retreating = false;
+      t.fx.evadeAfter = Math.min(t.fx.evadeAfter, initiativeOf(p));
+      t.fx.aloof = true;
       return;
     }
+    case 'erase': {
+      const t = a.target!;
+      const ult = heroDef(t.id).ult;
+      if (ult.kind === 'ascension') {
+        if (!t.ascended) t.charge = Math.max(0, t.charge - op.charge);
+        return;
+      }
+      t.ultReadyAt = s.fightPhase + ult.cooldown;
+      if (ult.kind === 'card') {
+        const rival = s.sides[t.side];
+        rival.hand = rival.hand.filter((id) => id !== ult.card);
+      }
+      return;
+    }
+    case 'etch':
+      return addBoon(src, { kind: 'etch', value: op.mult, until });
     case 'shadowStep':
     case 'move':
       src.cell = a.cell;
@@ -179,13 +215,13 @@ function applyOp(s: MatchState, p: Play, a: Aimed, op: CardOp): void {
       s.sides[foe(src.side)].blindUntil = until;
       return;
     case 'cancel': {
-      const now = cardDef(p.card).initiative;
+      const now = initiativeOf(p);
       let best: Play | undefined;
       for (const q of s.sides[foe(p.side)].plays) {
         const d = cardDef(q.card);
-        if (q.cancelled || d.initiative <= now) continue;
+        if (q.cancelled || initiativeOf(q) <= now) continue;
         const b = best && cardDef(best.card);
-        if (!b || d.cost > b.cost || (d.cost === b.cost && d.initiative >= b.initiative)) best = q;
+        if (!b || d.cost > b.cost || (d.cost === b.cost && initiativeOf(q) >= initiativeOf(best!))) best = q;
       }
       if (best) best.cancelled = true;
       return;
@@ -236,8 +272,9 @@ function form(s: MatchState, engages: Aimed[]): void {
     const members = [...new Set(parts.flatMap((a) => a.members))].filter((uid) => alive(s.heroes[uid]!));
     const length = parts.reduce((t, a) => t + a.length, 0);
     const sealed = parts.length === 1 && lead.duel;
+    const blaze = parts.some((a) => a.blaze);
     const touching = s.engagements.filter((e) => !e.over && !e.started && e.members.some((uid) => members.includes(uid)));
-    const into: Engagement = touching[0] ?? { id: s.engagements.length, cell: lead.cell, members: [], squads: [], length: 0, sealed, started: false, over: false };
+    const into: Engagement = touching[0] ?? { id: s.engagements.length, cell: lead.cell, members: [], squads: [], length: 0, sealed, blaze, started: false, over: false };
     if (!touching.length) s.engagements.push(into);
     for (const other of touching.slice(1)) {
       into.members.push(...other.members);
@@ -256,6 +293,36 @@ function form(s: MatchState, engages: Aimed[]): void {
     }
     s.events.push({ type: 'engage', id: into.id, cell: into.cell, members: [...into.members] });
   });
+}
+
+/** HP and place back to the start of the fight phase, even from death; not for a hero already dead then. */
+function rewind(s: MatchState, h: Hero): void {
+  const o = h.origin;
+  if (o.respawnAt >= 0) return;
+  if (!alive(h)) {
+    h.respawnAt = -1;
+    s.events.push({ type: 'respawn', uid: h.uid });
+  }
+  h.hp = Math.min(o.hp, maxHp(h));
+  h.cell = o.cell;
+  h.retreating = false;
+}
+
+/**
+ * Hastening cards (Hour Hand) act as the plays are revealed: the side's
+ * other play cards resolve that many initiatives earlier, never below 0.
+ * Bound like any hero card, a hastening card does nothing if its hero is
+ * dead or at base.
+ */
+export function hasten(s: MatchState): void {
+  for (const me of s.sides) {
+    for (const p of me.plays) {
+      const op = cardDef(p.card).effect.find((x) => x.op === 'hasten');
+      const src = s.heroes[p.source];
+      if (!op || op.op !== 'hasten' || !src || !alive(src) || atBase(src)) continue;
+      for (const q of me.plays) if (q !== p) q.initiative = Math.max(0, initiativeOf(q) - op.by);
+    }
+  }
 }
 
 /** Spent cards go to the discard pile; ultimates go back on cooldown instead. */

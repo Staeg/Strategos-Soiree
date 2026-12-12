@@ -1,5 +1,5 @@
 import { CORE } from './board.ts';
-import { RESPAWN_TICKS, XP_HERO, XP_PER_STAT, XP_UNIT, heroDef } from './content.ts';
+import { RESPAWN_TICKS, RESPAWN_XP, XP_BOUNTY, XP_HERO, XP_PER_STAT, XP_UNIT, heroDef } from './content.ts';
 import type { Hero, MatchState, Side, Stats } from './types.ts';
 
 /** Small shared helpers: hero arithmetic every phase relies on. */
@@ -57,21 +57,33 @@ export function awardXp(s: MatchState, receivers: Hero[], each: number, shared: 
   }
 }
 
+/** Heals up to max HP, unless the hero is waxed over in a fight (Wax Seal). */
 export function heal(s: MatchState, h: Hero, amount: number): number {
+  if (h.fx.waxed) return 0;
   const done = Math.max(0, Math.min(amount, maxHp(h) - h.hp));
   h.hp += done;
   if (done > 0) s.events.push({ type: 'heal', uid: h.uid, amount: done });
   return done;
 }
 
-/** Sends a hero home to wait out its respawn; whoever stood over it shares the XP. */
+/**
+ * Sends a hero home to wait out its respawn, longer the more XP it holds;
+ * whoever stood over it shares the XP, with a bounty on top.
+ */
 export function kill(s: MatchState, h: Hero, killers: Hero[]): void {
   h.hp = 0;
-  h.respawnAt = s.mapTick + RESPAWN_TICKS;
+  h.respawnAt = s.mapTick + RESPAWN_TICKS + idiv(h.xp, XP_UNIT * RESPAWN_XP);
   h.cell = CORE[h.side];
   h.stance = 'passive';
   h.retreating = false;
   h.camp = -1;
   s.events.push({ type: 'death', uid: h.uid });
+  if (killers.length === 0) return;
   awardXp(s, killers, XP_HERO, XP_HERO, 'hero');
+  // The bounty is counted in XP units, so it splits exactly.
+  const bounty = idiv(idiv(h.xp * XP_BOUNTY, 100), killers.length);
+  for (const k of killers) {
+    gainXp(s, k, bounty);
+    telemetry.xp?.(k, bounty, 'hero');
+  }
 }

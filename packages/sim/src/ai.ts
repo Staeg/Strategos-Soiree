@@ -1,5 +1,5 @@
 import { CELLS, CORE, distance } from './board.ts';
-import { CARDS_KEPT, CARD_OWNER, cardDef, type CardId } from './content.ts';
+import { CARDS_KEPT, CARD_OWNER, cardDef, heroDef, type CardId } from './content.ts';
 import { alive, atBase, maxHp, stats } from './hero.ts';
 import { randInt, seedRng, type RngState } from './rng.ts';
 import type { Command, Hero, Play, Side, Stance, Target } from './types.ts';
@@ -203,13 +203,35 @@ class Tactician extends Novice {
             if (!p.members.has(source.uid) && p.initiative >= def.initiative && distance(source.cell, p.cell) <= op.reach - (source.stance === 'aggressive' ? 1 : 0)) offer(NONE, 5);
           }
           break;
-        case 'empower': case 'quick': case 'firstHit': case 'opening': case 'procession':
+        case 'empower': case 'quick': case 'firstHit': case 'opening': case 'procession': case 'taunt': case 'charm':
           if (ahead) offer(NONE, 3);
+          break;
+        case 'hasten':
+          if (plans.length) offer(NONE, 3);
+          break;
+        case 'refresh': {
+          const ult = heroDef(source.id).ult;
+          if ('cooldown' in ult && v.fightPhase < source.ultReadyAt) offer(NONE, 2.5);
+          break;
+        }
+        case 'stall':
+          for (const e of near(op.reach)) if (plans.some((p) => distance(p.cell, e.cell) <= 1)) offer({ kind: 'hero', uid: e.uid }, 3.5);
+          break;
+        case 'erase':
+          for (const e of near(op.reach)) if (v.fightPhase >= e.ultReadyAt) offer({ kind: 'hero', uid: e.uid }, 2.5);
+          break;
+        case 'rescue':
+          for (const a of v.heroes) {
+            if (a.side === side && a !== source && alive(a) && distance(a.cell, source.cell) <= op.reach && ratio(a) < 0.45) offer({ kind: 'hero', uid: a.uid }, 4);
+          }
+          break;
+        case 'etch':
+          offer(NONE, 2);
           break;
         case 'fade':
           if (ahead && ratio(source) < 0.6) offer(NONE, 3);
           break;
-        case 'focus': case 'slow': case 'expose': {
+        case 'focus': case 'slow': case 'expose': case 'seal': {
           const plan = plans.find((p) => p.members.has(source.uid) && p.initiative >= def.initiative);
           if (!plan) break;
           if (def.aim === 'none') { offer(NONE, 3); break; }
@@ -219,12 +241,14 @@ class Tactician extends Novice {
         case 'shield':
           for (const p of plans) for (const uid of p.members) offer({ kind: 'hero', uid }, 3 + (1 - ratio(v.heroes[uid]!)) * 2);
           break;
-        case 'strike': case 'shell':
-          for (const e of near(op.reach)) offer({ kind: 'hero', uid: e.uid }, e.hp <= op.amount ? 7 : 2);
+        case 'strike': case 'shell': {
+          const amount = op.amount + (op.op === 'strike' && op.pct ? (stats(source).dmg * op.pct) / 100 : 0);
+          for (const e of near(op.reach)) offer({ kind: 'hero', uid: e.uid }, e.hp <= amount ? 7 : 2);
           if (op.op === 'shell') {
             for (const st of v.structures) if (st.side !== side && st.hp > 0 && v.visible[st.cell] && distance(source.cell, st.cell) <= op.reach) offer({ kind: 'cell', cell: st.cell }, st.hp <= op.amount ? 8 : 3);
           }
           break;
+        }
         case 'evade':
           if (op.reach === undefined) {
             if (ratio(source) < 0.45 && near(2).length) offer(NONE, 4);
@@ -242,9 +266,14 @@ class Tactician extends Novice {
           if (st) offer({ kind: 'cell', cell: st.cell }, 2);
           break;
         }
-        case 'rewind':
-          if (inFight || ratio(source) < 0.5) offer(NONE, 3);
+        case 'rewind': {
+          // Aimed at an ally, rewinds that ally as well: the one lowest on HP.
+          const others = v.heroes.filter((a) => a.side === side && a !== source && known(a));
+          const mate = op.ally && others.length ? others.reduce((a, b) => (ratio(b) < ratio(a) ? b : a)) : source;
+          const target: Target = def.aim === 'ally' ? { kind: 'hero', uid: mate.uid } : NONE;
+          if (inFight || ratio(source) < 0.5 || ratio(mate) < 0.5) offer(target, 3);
           break;
+        }
         case 'unwrite':
           for (const e of near(op.reach)) offer({ kind: 'hero', uid: e.uid }, 2);
           break;

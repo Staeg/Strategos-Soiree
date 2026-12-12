@@ -102,13 +102,34 @@ function opRules(op: CardOp, who: string, Who: string, owner: HeroId | undefined
       return 'the structure takes half damage until the next fight phase.';
     case 'shield':
       return `${who} gains a ${op.amount}-point shield.`;
-    case 'strike':
-      return `deals ${op.amount} damage, less the target's RES, to an enemy hero within ${cells(op.reach)}.`;
+    case 'strike': {
+      const amount = [op.amount && `${op.amount}`, op.pct && `${op.pct}% of ${who}'s DMG`].filter(Boolean).join(' plus ');
+      return `deals ${amount} damage, less the target's RES, to an enemy hero within ${cells(op.reach)}, without a fight.`;
+    }
     case 'shell':
       return `deals ${op.amount} damage to the target within ${cells(op.reach)} of ${who}: an enemy hero (less its RES) or a structure.`;
     case 'charge':
       return `${who} gains ${op.n} ${(owner && CHARGE_NAME[owner]) ?? 'charges'}, up to ${op.max}.`;
+    case 'seal':
+      return `${next}, the target can be neither healed nor shielded, and loses ${op.pct}% of its SPD for ${ticks(op.ticks)}.`;
+    case 'taunt':
+      return `${next}, every enemy there attacks ${who} for ${ticks(op.ticks)}.`;
+    case 'charm':
+      return `${next}, ${op.who === 'target' ? 'the target' : 'the enemy there with the most DMG'} spends ${ticks(op.ticks)} attacking its own allies (and loses those turns if it has none there).`;
+    case 'refresh':
+      return `${owner ? heroDef(owner).ult.name : 'the ultimate'} is ready again.`;
+    case 'hasten':
+      return `as the plays are revealed, every other card you play this phase resolves ${op.by} initiatives earlier (never below 0).`;
+    case 'stall':
+      return `an enemy hero within ${cells(op.reach)} of ${who} loses its first ${op.turns} turns in its next fight this phase.`;
+    case 'rescue':
+      return `an allied hero within ${cells(op.reach)} of ${who} comes to ${who}'s cell; engages with a later initiative cannot target it, and it is never pulled into a fight as a bystander.`;
+    case 'erase':
+      return `an enemy hero within ${cells(op.reach)} has its ultimate erased: a card ultimate leaves the hand and goes back on its full cooldown, a triggered one goes back on its full cooldown, and an ascension not yet reached loses ${op.charge} charges.`;
+    case 'etch':
+      return `next map phase, every minion ${who} kills counts ${op.mult} times towards ${owner ? heroDef(owner).map.name : 'its charges'}.`;
     case 'rewind':
+      if (op.ally) return `${who} and the aimed ally (${who} alone, if aimed at ${who}) go back to the HP and place they had when this fight phase began. Works even on a hero who died this phase, but not one already dead when it began.`;
       return `${who}'s HP and position go back to what they were when this fight phase began. Works even if ${who} died this phase, but not if ${who} was already dead when it began.`;
     case 'shadowStep':
       return `${who} steps into the cell the Long Shadow covers: one lane cell further along ${who}'s lane, towards the enemy core. Fizzles if ${who} is not standing on a lane, or the lane ends there.`;

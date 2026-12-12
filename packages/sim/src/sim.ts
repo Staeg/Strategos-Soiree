@@ -1,8 +1,8 @@
 import { CORE, JUNGLE, JUNGLE_HALVES, STRUCTURE_SITES, distance, opposite } from './board.ts';
-import { ALL_AT_ONCE, resolveNext } from './cards.ts';
+import { ALL_AT_ONCE, hasten, resolveNext } from './cards.ts';
 import {
-  CAMP_IDS, CARDS_KEPT, CARD_OWNER, DRAW_EVERY, FIGHT_EVERY, INTERLEAVE, MANA_KEPT, MANA_PER_PHASE, MAX_MAP_TICKS,
-  STRUCTURE_HP, buildDeck, campDef, cardDef, heroDef, lineups, type HeroId,
+  CAMP_IDS, CARDS_KEPT, CARD_OWNER, DRAW_EVERY, ENCOUNTER_COOLDOWN, ENCOUNTER_INITIATIVE, FIGHT_EVERY, INTERLEAVE, MANA_KEPT, MANA_PER_PHASE, MAX_MAP_TICKS,
+  STRUCTURE_HP, buildDeck, campDef, cardDef, heroDef, initiativeOf, lineups, type HeroId,
 } from './content.ts';
 import { clashStep, freshFx, startClash, triggerOp } from './fight.ts';
 import { alive, heroesOn, maxHp } from './hero.ts';
@@ -46,7 +46,7 @@ export function createMatch(seed: number, teams: readonly [readonly HeroId[], re
     strategy: { stances: [], camp: -1 }, campIntel: camps.map(() => -1), blindUntil: 0,
   });
   const s: MatchState = {
-    seed: seed >>> 0, seq: 0, mapTick: 0, fightPhase: 0, fightTick: 0, phase: 'plan', stage: 'strategy', nextFight: FIGHT_EVERY,
+    seed: seed >>> 0, seq: 0, mapTick: 0, fightPhase: 0, fightTick: 0, phase: 'plan', stage: 'strategy', nextFight: FIGHT_EVERY, lastFight: 0, encounter: -1,
     heroes,
     minions: [],
     structures: STRUCTURE_SITES.map((st) => ({ ...st, hp: STRUCTURE_HP[st.kind], maxHp: STRUCTURE_HP[st.kind], guardedUntil: 0 })),
@@ -100,11 +100,12 @@ function phaseStep(s: MatchState): void {
       if (s.phase !== 'map') return;
       if (s.mapTick % DRAW_EVERY === 0) for (const side of [0, 1] as const) draw(s, side);
       if (s.mapTick >= MAX_MAP_TICKS) return finishOnPoints(s);
-      if (s.mapTick >= s.nextFight) return startFight(s, false);
+      if (s.mapTick >= s.nextFight) return startFight(s, -1);
+      if (s.mapTick < s.lastFight + ENCOUNTER_COOLDOWN) return;
       const met = encounter(s);
       if (met < 0) return;
       s.events.push({ type: 'encounter', cell: met });
-      return startFight(s, true);
+      return startFight(s, met);
     }
     case 'plan':
       if (s.sides[0].committed && s.sides[1].committed) reveal(s);
@@ -133,15 +134,20 @@ function deathTriggers(s: MatchState, cells: number[]): void {
       const ult = heroDef(h.id).ult;
       if (ult.kind !== 'trigger' || ult.when.on !== 'death' || h.uid === e.uid || !alive(h) || s.fightPhase < h.ultReadyAt) continue;
       if (distance(h.cell, cells[e.uid]!) > ult.when.range) continue;
-      if (ult.op.op === 'tally') {
-        const store = heroDef(h.id).map.op;
-        addCharge(s, h, ult.op.n, 'store' in store && store.store !== undefined ? store.store : Infinity);
-      }
+      if (ult.op.op === 'tally') addCharge(s, h, ult.op.n, chargeCap(h.id));
       triggerOp(s, h, h, ult.op);
       h.ultReadyAt = s.fightPhase + ult.cooldown;
       s.events.push({ type: 'order', side: h.side, uid: h.uid, order: 'ult' });
     }
   }
+}
+
+/** The most charges a hero can hold: its Ledger's, else its map ability's store, else no limit. */
+function chargeCap(id: HeroId): number {
+  const def = heroDef(id);
+  if (def.fight.op.op === 'strike' && def.fight.op.ledger) return def.fight.op.ledger;
+  const store = def.map.op;
+  return 'store' in store && store.store ? store.store : Infinity;
 }
 
 /** Invalid commands are ignored: the sim never trusts its callers. */
@@ -230,12 +236,13 @@ function draw(s: MatchState, side: Side): void {
 }
 
 /**
- * A fight phase: the scheduled one, with fresh mana, or one an encounter
- * calls at once, fought with whatever cards and mana the sides hold.
+ * A fight phase: the scheduled one, with fresh mana, or one an encounter on
+ * `cell` calls at once, fought with whatever cards and mana the sides hold.
  */
-function startFight(s: MatchState, encounter: boolean): void {
+function startFight(s: MatchState, cell: number): void {
   s.fightPhase++;
-  if (!encounter) for (const me of s.sides) me.mana = Math.min(me.mana, MANA_KEPT) + MANA_PER_PHASE;
+  s.encounter = cell;
+  if (cell < 0) for (const me of s.sides) me.mana = Math.min(me.mana, MANA_KEPT) + MANA_PER_PHASE;
   for (const h of s.heroes) h.origin = { hp: h.hp, cell: h.cell, respawnAt: h.respawnAt };
   openStage(s, 'motion');
 }
@@ -271,9 +278,10 @@ function openStage(s: MatchState, stage: Stage): void {
 
 /** Both sides are in: every play is now public. Play resolves by initiative; motion and strategy all at once. */
 function reveal(s: MatchState): void {
+  if (s.stage === 'play') hasten(s);
   const plays = s.sides.flatMap((me) => me.plays);
   s.pending = s.stage === 'play'
-    ? [...new Set(plays.map((p) => cardDef(p.card).initiative))].sort((a, b) => a - b)
+    ? [...new Set([...plays.map((p) => initiativeOf(p)), ...(s.encounter >= 0 ? [ENCOUNTER_INITIATIVE] : [])])].sort((a, b) => a - b)
     : plays.length ? [ALL_AT_ONCE] : [];
   s.initiative = -1;
   s.phase = 'resolve';
@@ -316,7 +324,9 @@ function endFightPhase(s: MatchState): void {
   for (const h of s.heroes) h.fx = freshFx();
   for (const me of s.sides) me.plays = [];
   s.engagements = [];
-  s.nextFight = s.mapTick + FIGHT_EVERY;
+  if (s.encounter < 0) s.nextFight = s.mapTick + FIGHT_EVERY;
+  s.lastFight = s.mapTick;
+  s.encounter = -1;
   for (const cell of JUNGLE) {
     for (;;) {
       const here = heroesOn(s, cell).filter((h) => !h.retreating);

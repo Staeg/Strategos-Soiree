@@ -56,6 +56,8 @@ export interface FightFx {
   armed: Armed[];
   /** The hero's next turn is its fight ability. */
   opening: boolean;
+  /** Turns the hero loses at the start of its next engagement. */
+  stalled: number;
 
   // this engagement
   /** Additive percent bonuses; `surgePct` only until fight tick `surgeUntil`. */
@@ -80,6 +82,10 @@ export interface FightFx {
   fadeAt: number;
   /** The next turn is spent attacking an ally. */
   swooned: boolean;
+  /** Until this fight tick, every turn is spent attacking an ally. */
+  charmUntil: number;
+  /** Waxed over: can be neither healed nor shielded. */
+  waxed: boolean;
   /** Fight-ability uses still to be lost. */
   muted: number;
   /** Cannot die until the engagement ends; loses `burn`% max HP every fight tick. */
@@ -93,7 +99,7 @@ export interface FightFx {
 
 /** A map-phase favour from a card, until map tick `until`. */
 export interface Boon {
-  kind: 'clear' | 'rallyCell' | 'rallyLane' | 'cadence';
+  kind: 'clear' | 'rallyCell' | 'rallyLane' | 'cadence' | 'etch';
   value: number;
   until: number;
 }
@@ -182,6 +188,8 @@ export interface Play {
   target: Target;
   /** Cancelled before it resolved. */
   cancelled?: boolean;
+  /** The initiative it resolves at, when something moved it from the card's own. */
+  initiative?: number;
 }
 
 /** Lane minions fighting inside an engagement; each acts on the same beat. */
@@ -200,6 +208,8 @@ export interface Engagement {
   length: number;
   /** Nobody may join. */
   sealed: boolean;
+  /** Every turn in it is a fight ability. */
+  blaze: boolean;
   /** Joined its clash: fighting or fought. */
   started: boolean;
   over: boolean;
@@ -236,6 +246,10 @@ export interface MatchState {
   stage: Stage;
   /** Map tick the next fight phase is called. */
   nextFight: number;
+  /** Map tick the last fight phase ended. */
+  lastFight: number;
+  /** The cell of the jungle encounter that called this fight phase, or -1. */
+  encounter: number;
   heroes: Hero[];
   minions: MinionStack[];
   structures: Structure[];

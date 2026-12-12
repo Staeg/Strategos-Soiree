@@ -14,7 +14,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cardDef, heroDef, type CardId, type HeroId } from '../src/index.ts';
+import { CARDS, cardDef, heroDef, type CardId, type HeroId } from '../src/index.ts';
 import type { GameRecord } from './chronicle.ts';
 
 const labels = process.argv.slice(2);
@@ -46,7 +46,9 @@ for (const mark of [200, 400]) {
   const at = records.filter((r) => r.structureLost[mark] && r.winner !== 'draw');
   const ahead = at.filter((r) => r.structureLost[mark]![0] !== r.structureLost[mark]![1]);
   const leaderWins = ahead.filter((r) => (r.structureLost[mark]![0] < r.structureLost[mark]![1] ? 0 : 1) === r.winner).length;
-  say(`Side ahead on structures at t${mark} wins ${pct(leaderWins / Math.max(1, ahead.length))} (${ahead.length} matches lasted and were uneven).`);
+  const xpAhead = at.filter((r) => r.xpAt?.[mark] && r.xpAt[mark]![0] !== r.xpAt[mark]![1]);
+  const xpWins = xpAhead.filter((r) => (r.xpAt[mark]![0] > r.xpAt[mark]![1] ? 0 : 1) === r.winner).length;
+  say(`At t${mark} (${ahead.length} matches still on): the side ahead on structures wins ${pct(leaderWins / Math.max(1, ahead.length))}, the side ahead on XP ${pct(xpWins / Math.max(1, xpAhead.length))}.`);
 }
 const by: Record<string, number> = {};
 for (const r of records) for (const [k, v] of Object.entries(r.structureBy)) by[k] = (by[k] ?? 0) + v;
@@ -97,7 +99,7 @@ say('Held: stage-openings with the card in hand in a stage it plays in. Playable
 say();
 say('| Card | Cost | Held | Playable | Played | Chosen | Fizzled | Fights | K–D | Margin/fight | Worth | /mana |');
 say('|---|---|---|---|---|---|---|---|---|---|---|---|');
-const cardIds = [...new Set(records.flatMap((r) => r.cards.map((c) => c.card)))] as CardId[];
+const cardIds = [...new Set(records.flatMap((r) => r.cards.map((c) => c.card)))].filter((id) => id in CARDS) as CardId[];
 const notes = records.flatMap((r) => r.notes);
 const rows = cardIds.map((id) => {
   const ls = records.flatMap((r) => r.cards.filter((c) => c.card === id));

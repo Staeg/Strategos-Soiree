@@ -1,5 +1,5 @@
 import { CORE, distance } from './board.ts';
-import { CARDS_KEPT, CARD_OWNER, XP_UNIT, buildDeck, campDef, cardDef, heroDef, type CardId } from './content.ts';
+import { CARDS_KEPT, CARD_OWNER, MANA_KEPT, XP_UNIT, buildDeck, campDef, cardDef, heroDef, isArmed, type CardId } from './content.ts';
 import { createAgent, type Agent } from './ai.ts';
 import { alive, foe, maxHp } from './hero.ts';
 import { cardReach } from './reach.ts';
@@ -101,26 +101,46 @@ export class Strategist implements Agent {
 
   // ---- planning a stage -----------------------------------------------------
 
-  /** Grows a set of plays greedily, each kept only if it raises the mean score across the worlds. */
+  /**
+   * Grows a set of plays greedily, each step kept only if it raises the mean
+   * score across the worlds by more than it costs. A step is one play, or in
+   * the play stage an engage together with one waiting card (a Tactic or a
+   * Join) that only pays off inside a fight, since neither may look worth it
+   * alone.
+   */
   private plan(v: MatchView, side: Side, worlds: MatchState[]): Command[] {
-    const options = this.options(v, side);
-    if (!options.length) return [];
-    const chosen: Option[] = [];
+    const singles = this.options(v, side);
+    if (!singles.length) return [];
+    let steps: Option[][] = singles.map((o) => [o]);
+    if (v.stage === 'play') {
+      const engages = singles.filter((o) => cardDef(o.id).keywords.includes('Engage'));
+      const waiting = singles.filter((o) => cardDef(o.id).effect.some(isArmed));
+      for (const e of engages) for (const w of waiting) if (w.id !== e.id) steps.push([e, w]);
+    }
+    let chosen: Option[] = [];
     let best = this.score(worlds, side, chosen);
     const firstLook: Note[] = [];
+    const gains = new Map<Option[], number>();
     for (let round = 0; round < this.opts.depth; round++) {
-      let pick: Option | undefined, pickScore = best;
-      for (const o of options) {
-        if (!affordable(v, side, [...chosen, o])) continue;
-        const sc = this.score(worlds, side, [...chosen, o]);
-        if (round === 0) firstLook.push({ fightPhase: v.fightPhase, stage: v.stage, card: o.id, source: o.source, gain: sc - best, chosen: false });
-        // A card spent must earn its keep: mana and cards held have worth later.
-        const price = cardDef(o.id).cost * MANA_WORTH + CARD_WORTH;
-        if (sc - price > pickScore) [pick, pickScore] = [o, sc - price];
+      let pick: Option[] | undefined, pickScore = best;
+      for (const step of steps) {
+        const next = [...chosen, ...step];
+        if (!affordable(v, side, next)) continue;
+        const sc = this.score(worlds, side, next);
+        if (round === 0) {
+          gains.set(step, sc - best);
+          if (step.length === 1) firstLook.push({ fightPhase: v.fightPhase, stage: v.stage, card: step[0]!.id, source: step[0]!.source, gain: sc - best, chosen: false });
+        }
+        // Plays must earn their keep: cards held, and mana that would carry over, have worth later.
+        const net = sc - price(v, side, next);
+        if (net > pickScore) [pick, pickScore] = [step, net];
       }
       if (!pick) break;
-      chosen.push(pick);
-      best = pickScore;
+      chosen = [...chosen, ...pick];
+      best = pickScore + price(v, side, chosen);
+      // Moves are many: later rounds of motion only reconsider those that looked worth something alone.
+      if (round === 0 && v.stage === 'motion') steps = steps.filter((o) => (gains.get(o) ?? 0) > 0).sort((a, b) => gains.get(b)! - gains.get(a)!).slice(0, PRUNE);
+      steps = steps.filter((st) => !st.some((o) => chosen.includes(o)));
     }
     if (this.notes) {
       for (const n of firstLook) n.chosen = chosen.some((o) => o.id === n.card && o.source === n.source);
@@ -151,6 +171,7 @@ export class Strategist implements Agent {
     // Encounters on the way are fought out; the next scheduled fight phase ends the play-out.
     let limit = s.fightPhase;
     let mapTicks = 0;
+    let planning = 0;
     for (let guard = 0; guard < 4000 && s.phase !== 'over'; guard++) {
       if (s.phase === 'map') {
         if (mapTicks++ >= horizon) break;
@@ -161,13 +182,15 @@ export class Strategist implements Agent {
       if (s.fightPhase > limit) break;
       const cmds: Command[] = [];
       if (s.phase === 'plan') {
+        planning++;
         for (const x of [0, 1] as const) {
           if (s.sides[x].committed) continue;
-          // Tacticians act one command a step; strategy is kept as it stands in the play-out.
-          const c = s.stage === 'strategy' ? [{ type: 'commit', side: x, discard: [] } as Command] : agents[x]!.act(viewFor(s, x), x);
+          // Tacticians act one command a step; strategy is kept as it stands in the play-out,
+          // and a Tactician still deciding after a dozen steps is cut short.
+          const c = s.stage === 'strategy' || planning > 12 ? [{ type: 'commit', side: x, discard: [] } as Command] : agents[x]!.act(viewFor(s, x), x);
           cmds.push(...c);
         }
-      }
+      } else planning = 0;
       advance(s, cmds);
     }
     return evaluate(s, side);
@@ -260,7 +283,7 @@ export class Strategist implements Agent {
         if (plays.some((p) => p.id === o.id) || !affordable(v, side, [...plays, o])) continue;
         const raw = value(stances, camp, [...plays, o]);
         if (round === 0) firstLook.push({ fightPhase: v.fightPhase, stage: v.stage, card: o.id, source: o.source, gain: raw - best, chosen: false });
-        const sc = raw - cardDef(o.id).cost * MANA_WORTH - CARD_WORTH;
+        const sc = raw - price(v, side, [...plays, o]) + price(v, side, plays);
         if (sc > best + 1) [best, plays, improved] = [sc, [...plays, o], true];
       }
       if (!improved) break;
@@ -280,6 +303,8 @@ export class Strategist implements Agent {
 // ---- scoring -------------------------------------------------------------------
 
 const MANA_WORTH = 6;
+/** Moves reconsidered after the first round of planning a motion stage. */
+const PRUNE = 6;
 const CARD_WORTH = 8;
 /** A won match, in score points: about thirty kills' worth, so a sure win outweighs anything, while a long-shot one does not swamp an average. */
 const WIN = 20000;
@@ -300,11 +325,18 @@ export function evaluate(s: MatchState, side: Side): number {
     v += sign * w;
   }
   for (const st of s.structures) v += (st.side === side ? 1 : -1) * st.hp * (st.kind === 'core' ? 0.8 : 0.4);
-  for (const x of [0, 1] as const) v += (x === side ? 1 : -1) * (Math.min(s.sides[x].mana, 10) * MANA_WORTH + Math.min(CARDS_KEPT, s.sides[x].hand.length) * CARD_WORTH);
+  for (const x of [0, 1] as const) v += (x === side ? 1 : -1) * (Math.min(s.sides[x].mana, MANA_KEPT) * MANA_WORTH + Math.min(CARDS_KEPT, s.sides[x].hand.length) * CARD_WORTH);
   return v;
 }
 
 // ---- helpers ---------------------------------------------------------------------
+
+/** What a plan gives up: the cards it spends, and the mana it spends that would otherwise have carried over. */
+function price(v: MatchState, side: Side, plan: Option[]): number {
+  const mana = v.sides[side].mana;
+  const spent = plan.reduce((t, o) => t + cardDef(o.id).cost, 0);
+  return plan.length * CARD_WORTH + (Math.min(mana, MANA_KEPT) - Math.min(mana - spent, MANA_KEPT)) * MANA_WORTH;
+}
 
 function affordable(v: MatchState, side: Side, plan: Option[]): boolean {
   const hand = [...v.sides[side].hand];
