@@ -252,3 +252,9 @@ Nightfall. Reactive staples (Fall Back, Reinforce) are fine but rare.
   carry 51/49. The jungle pair reads 59/41 for Vespertine, though `v12` +
   `v12b` had it 51/49; she has been at 53-59% in every run since `v9`.
 - **`v14`** (256): Puncture 160% -> 150%.
+  Result (256): eight heroes at 49-51%. Ghast 58 / Halyard 42: over three
+  runs of 256 the support pair averages about 56/44, so that edge is real.
+- **`v15`** (256): Lampward shields for 260 + DMG, not 200.
+  Result (256): every hero 46-54%, Halyard 49% (1.8 deaths, was 2.1).
+- **`v16`** (256): High Noon costs 2. Its fights went 102-83 in `v15`, the
+  worst record of any hero engage; Gnomon 47%.

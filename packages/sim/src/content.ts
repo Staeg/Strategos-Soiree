@@ -389,7 +389,7 @@ export const CARDS = {
   rekindle: card('Rekindle', 1, PS, 1, [B], 'none', [{ op: 'heal', pct: 20 }, { op: 'refresh' }], 'The Duchess heals 20%, and Last Light is ready again.'),
 
   // Gnomon
-  highNoon: card('High Noon', 3, P, 5, ['Engage', B], 'enemy', [{ op: 'engage', reach: 1, length: 40, blaze: true }], 'Engage (1, 40); every turn Gnomon takes in it is an Eclipse Cut.'),
+  highNoon: card('High Noon', 2, P, 5, ['Engage', B], 'enemy', [{ op: 'engage', reach: 1, length: 40, blaze: true }], 'Engage (1, 40); every turn Gnomon takes in it is an Eclipse Cut.'),
   hourHand: card('Hour Hand', 1, P, 0, [B], 'none', [{ op: 'hasten', by: 2 }, { op: 'quick' }], "Your other cards this phase resolve 2 initiatives earlier; Gnomon's first turn in his next fight comes on tick 1."),
   stoppedClock: card('Stopped Clock', 2, P, 3, [B], 'enemy', [{ op: 'stall', turns: 2, reach: 3 }], 'An enemy within 3 loses its first 2 turns in its next fight.'),
   rewind: card('Rewind', 4, P, 9, [B, 'Ultimate'], 'ally', [{ op: 'rewind', ally: true }], 'Gnomon and an ally go back to their HP and place at the start of the phase, even from death.'),
@@ -504,7 +504,7 @@ export const HEROES = {
     name: 'Saint Halyard', role: 'support',
     stats: { hp: 1000, dmg: 60, res: 30, spd: 9 },
     map: { name: 'Beam', text: 'Lights a cell 3 away, sweeping round like a lighthouse.', every: 1, op: { op: 'beam', dist: 3, ticks: 3 } },
-    fight: { name: 'Lampward', text: 'The weakest ally gains a 200 + DMG shield.', every: 2, op: { op: 'ward', amount: 200, pct: 100 } },
+    fight: { name: 'Lampward', text: 'The weakest ally gains a 260 + DMG shield.', every: 2, op: { op: 'ward', amount: 260, pct: 100 } },
     ult: { kind: 'card', name: 'Beacon', text: 'A card, in motion: an allied hero anywhere arrives on her cell.', cooldown: 4, card: 'beacon' },
     cards: ['rescueLine', 'foghorn', 'keepersOath'],
   },

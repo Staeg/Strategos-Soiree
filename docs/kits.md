@@ -40,7 +40,7 @@ HP 1000 · DMG 110 · RES 20 · SPD 12
 
 | Card | Cost | When | Keywords | Text |
 |---|---|---|---|---|
-| High Noon | 3 | i5 | Engage | Engage (1, 40); every turn Gnomon takes in it is an Eclipse Cut. |
+| High Noon | 2 | i5 | Engage | Engage (1, 40); every turn Gnomon takes in it is an Eclipse Cut. |
 | Hour Hand | 1 | i0 | - | Your other cards this phase resolve 2 initiatives earlier; Gnomon's first turn in his next fight comes on tick 1. |
 | Stopped Clock | 2 | i3 | - | An enemy within 3 loses its first 2 turns in its next fight. |
 | Rewind | 4 | i9 | Ultimate | Gnomon and an ally go back to their HP and place at the start of the phase, even from death. |
@@ -109,7 +109,7 @@ HP 700 · DMG 130 · RES 20 · SPD 9
 HP 1000 · DMG 60 · RES 30 · SPD 9
 
 - **Map · Beam**, every tick: Lights a cell 3 away, sweeping round like a lighthouse.
-- **Fight · Lampward**, every 2 turns: The weakest ally gains a 200 + DMG shield.
+- **Fight · Lampward**, every 2 turns: The weakest ally gains a 260 + DMG shield.
 - **Ultimate · Beacon (card, cooldown 4)**: A card, in motion: an allied hero anywhere arrives on her cell.
 
 | Card | Cost | When | Keywords | Text |
