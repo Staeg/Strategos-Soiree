@@ -195,9 +195,9 @@ does take them when it comes.
 | Label | Matches | Hero win rates | Empty fight phases | Kills' share of XP | Notes |
 |---|---|---|---|---|---|
 | base0 | 64 | 31-69% | 74% | 3% | Heroes razed towers; kills worthless |
-| struct4 | 64 | 34-66% | 54% | 11% | Siege, brawls, bounty, wave growth |
-| v1b | 128 | 36-64% | 51% | 15% | All ten heroes redesigned |
-| v3 | 64 | 31-69% | 56% | 14% | Carry pair still lopsided |
+| struct4 | 64 | 25-75% | 54% | 14% | Siege, brawls, bounty, wave growth |
+| v1b | 64 | 33-67% | 55% | 12% | All ten heroes redesigned |
+| v3 | 64 | 31-72% | 56% | 14% | Carry pair still lopsided |
 | v6 | 128 | 45-55% | 52% | 16% | Carry pair fixed |
 | v8 | 128 | 46-54% | 52% | 17% | Card-level pass |
 
