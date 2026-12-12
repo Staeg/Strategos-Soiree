@@ -1,5 +1,5 @@
 import { CORE } from './board.ts';
-import { RESPAWN_TICKS, XP_HERO, XP_PER_STAT, XP_UNIT, heroDef } from './content.ts';
+import { RESPAWN_TICKS, RESPAWN_XP, XP_BOUNTY, XP_HERO, XP_PER_STAT, XP_UNIT, heroDef } from './content.ts';
 import type { Hero, MatchState, Side, Stats } from './types.ts';
 
 /** Small shared helpers: hero arithmetic every phase relies on. */
@@ -39,28 +39,51 @@ export function gainXp(s: MatchState, h: Hero, units: number): void {
   if (alive(h)) h.hp += maxHp(h) - before;
 }
 
+export type XpSource = 'minion' | 'camp' | 'hero' | 'tower';
+
+/**
+ * Instrumentation for tuning scripts: told of every XP award as it happens.
+ * The sim never reads it, so it cannot change a match.
+ */
+export const telemetry: { xp?: (h: Hero, units: number, from: XpSource) => void } = {};
+
 /** `each` points to every receiver, plus `shared` points split evenly between them. */
-export function awardXp(s: MatchState, receivers: Hero[], each: number, shared: number): void {
+export function awardXp(s: MatchState, receivers: Hero[], each: number, shared: number, from: XpSource = 'minion'): void {
   if (receivers.length === 0) return;
   const split = idiv(shared * XP_UNIT, receivers.length);
-  for (const h of receivers) gainXp(s, h, each * XP_UNIT + split);
+  for (const h of receivers) {
+    gainXp(s, h, each * XP_UNIT + split);
+    telemetry.xp?.(h, each * XP_UNIT + split, from);
+  }
 }
 
+/** Heals up to max HP, unless the hero is waxed over in a fight (Wax Seal). */
 export function heal(s: MatchState, h: Hero, amount: number): number {
+  if (h.fx.waxed) return 0;
   const done = Math.max(0, Math.min(amount, maxHp(h) - h.hp));
   h.hp += done;
   if (done > 0) s.events.push({ type: 'heal', uid: h.uid, amount: done });
   return done;
 }
 
-/** Sends a hero home to wait out its respawn; whoever stood over it shares the XP. */
+/**
+ * Sends a hero home to wait out its respawn, longer the more XP it holds;
+ * whoever stood over it shares the XP, with a bounty on top.
+ */
 export function kill(s: MatchState, h: Hero, killers: Hero[]): void {
   h.hp = 0;
-  h.respawnAt = s.mapTick + RESPAWN_TICKS;
+  h.respawnAt = s.mapTick + RESPAWN_TICKS + idiv(h.xp, XP_UNIT * RESPAWN_XP);
   h.cell = CORE[h.side];
   h.stance = 'passive';
   h.retreating = false;
   h.camp = -1;
   s.events.push({ type: 'death', uid: h.uid });
-  awardXp(s, killers, XP_HERO, XP_HERO);
+  if (killers.length === 0) return;
+  awardXp(s, killers, XP_HERO, XP_HERO, 'hero');
+  // The bounty is counted in XP units, so it splits exactly.
+  const bounty = idiv(idiv(h.xp * XP_BOUNTY, 100), killers.length);
+  for (const k of killers) {
+    gainXp(s, k, bounty);
+    telemetry.xp?.(k, bounty, 'hero');
+  }
 }
