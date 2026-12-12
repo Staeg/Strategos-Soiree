@@ -258,3 +258,20 @@ Nightfall. Reactive staples (Fall Back, Reinforce) are fine but rare.
   Result (256): every hero 46-54%, Halyard 49% (1.8 deaths, was 2.1).
 - **`v16`** (256): High Noon costs 2. Its fights went 102-83 in `v15`, the
   worst record of any hero engage; Gnomon 47%.
+  Result (256): High Noon 117-69, every hero 46-54% again (Gnomon 46%).
+
+### Trajectory, continued
+
+| Label | Matches | Hero win rates | Empty fight phases | Kills' share of XP | Notes |
+|---|---|---|---|---|---|
+| v8 | 128 | 46-54% | 52% | 17% | End of checkpoint 3 |
+| v12 + v12b | 256 | 42-58% | 51% | 16% | Bigger samples show three real pair gaps |
+| v14 | 256 | 42-58% | 52% | 16% | Eight heroes 49-51%; only the supports apart |
+| v15 | 256 | 46-54% | 52% | 16% | |
+| v16 | 256 | 46-54% | 53% | 15% | High Noon fixed |
+
+What worked here: fixing what felt bad in single games (a card lost to its
+own hero's death, a Rewind that could not reach the ally it was for, an
+opening Reckon with no Beads) before touching numbers; then judging numbers
+only on 256 matches. What did not: reading 128-match pair gaps under 10
+points as signal.
