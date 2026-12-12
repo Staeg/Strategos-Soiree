@@ -13,7 +13,8 @@
     "jungle": "tsx scripts/jungle.ts",
     "playtest": "tsx scripts/playtest.ts",
     "report": "tsx scripts/report.ts",
-    "kits": "tsx scripts/kits.ts"
+    "kits": "tsx scripts/kits.ts",
+    "skill": "tsx scripts/skill.ts"
   },
   "devDependencies": {
     "tsx": "^4.20.0"

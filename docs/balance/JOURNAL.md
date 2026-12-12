@@ -178,3 +178,38 @@ t400 70%. Low-use cards (chosen under 10% of the time they are playable) are
 now the reactive ones: Fall Back, Reinforce, Press the Attack, Fade. Each is
 played 50-300 times; they are cards for the right moment, and the planner
 does take them when it comes.
+
+### Luck and skill (labels `luck8`, `skill`)
+
+- Replaying 16 seeds under 8 different dice, the likelier winner of a seed
+  takes 66% of the replays (71% at baseline). That is not more randomness:
+  at baseline the seed often fixed a lopsided match-up (Scrimshander's side
+  lost 69% of the time), and a fair line-up between equal players should
+  be close to a coin. The question that matters is the next one.
+- Skill beats the dice: the Strategist beats the Tactician 21 of 24 (both
+  sides of 12 seeds), the Tactician beats the Novice 24 of 24
+  (`npm run skill -w @soiree/sim`).
+
+## Trajectory so far
+
+| Label | Matches | Hero win rates | Empty fight phases | Kills' share of XP | Notes |
+|---|---|---|---|---|---|
+| base0 | 64 | 31-69% | 74% | 3% | Heroes razed towers; kills worthless |
+| struct4 | 64 | 34-66% | 54% | 11% | Siege, brawls, bounty, wave growth |
+| v1b | 128 | 36-64% | 51% | 15% | All ten heroes redesigned |
+| v3 | 64 | 31-69% | 56% | 14% | Carry pair still lopsided |
+| v6 | 128 | 45-55% | 52% | 16% | Carry pair fixed |
+| v8 | 128 | 46-54% | 52% | 17% | Card-level pass |
+
+What worked: tying siege to minions (structure damage stopped being a hero
+race and lanes started to matter); brawl encounters (they removed a fifth of
+the empty fight phases at once); the kill bounty with longer respawns late
+(kills now pay); small, targeted kit changes read off single fights in the
+chronicles (High Noon's perma-daze, Nightfall ending before the fight it was
+for, Puncture recursing on undying targets). What did not: wave growth of 3
+(runaway), Kill Line at 60% (unplayable), and the planner's *Worth* column
+for strategy cards, which should not be used for balance.
+
+Next, when this resumes: Foghorn, Hold the Line and Nightfall read badly on
+*Worth* but well on fights; a rollout that respects fog would settle
+Nightfall. Reactive staples (Fall Back, Reinforce) are fine but rare.
