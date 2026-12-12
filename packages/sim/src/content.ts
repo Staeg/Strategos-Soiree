@@ -210,8 +210,8 @@ export type TriggerOp =
   | { op: 'undying'; dmgPct: number; burn: number }
   /** The dying ally is healed to `pct` of max HP instead. */
   | { op: 'reprieve'; pct: number }
-  /** Gains charges, and the next turn is the fight ability. */
-  | { op: 'tally'; n: number };
+  /** Gains charges and heals `heal`% of max HP, and the next turn is the fight ability. */
+  | { op: 'tally'; n: number; heal: number };
 
 export type Trigger =
   /** The hero itself drops below pct% HP during an engagement. */
@@ -307,7 +307,12 @@ export type CardOp =
   /** The aimed ally arrives on the hero's cell. */
   | { op: 'beacon' };
 
-export const ARMED: ReadonlySet<CardOp['op']> = new Set(['join', 'empower', 'focus', 'slow', 'expose', 'quick', 'fade', 'firstHit', 'opening', 'procession', 'seal', 'taunt', 'charm']);
+/** Every armed op, checked against the ArmedOp union so a new one cannot be missed. */
+const ARMED_OPS: Record<ArmedOp['op'], true> = {
+  join: true, empower: true, focus: true, slow: true, expose: true, quick: true, fade: true, firstHit: true,
+  opening: true, beads: true, procession: true, seal: true, taunt: true, charm: true,
+};
+export const ARMED: ReadonlySet<CardOp['op']> = new Set(Object.keys(ARMED_OPS) as ArmedOp['op'][]);
 export const isArmed = (op: CardOp): op is ArmedOp => ARMED.has(op.op);
 
 export type Keyword = 'Engage' | 'Join' | 'Tactic' | 'Bound' | 'Ultimate';
@@ -387,7 +392,7 @@ export const CARDS = {
   highNoon: card('High Noon', 3, P, 5, ['Engage', B], 'enemy', [{ op: 'engage', reach: 1, length: 40, blaze: true }], 'Engage (1, 40); every turn Gnomon takes in it is an Eclipse Cut.'),
   hourHand: card('Hour Hand', 1, P, 0, [B], 'none', [{ op: 'hasten', by: 2 }, { op: 'quick' }], "Your other cards this phase resolve 2 initiatives earlier; Gnomon's first turn in his next fight comes on tick 1."),
   stoppedClock: card('Stopped Clock', 2, P, 3, [B], 'enemy', [{ op: 'stall', turns: 2, reach: 3 }], 'An enemy within 3 loses its first 2 turns in its next fight.'),
-  rewind: card('Rewind', 3, P, 9, [B, 'Ultimate'], 'ally', [{ op: 'rewind', ally: true }], 'Gnomon and an ally go back to their HP and place at the start of the phase, even from death.'),
+  rewind: card('Rewind', 4, P, 9, [B, 'Ultimate'], 'ally', [{ op: 'rewind', ally: true }], 'Gnomon and an ally go back to their HP and place at the start of the phase, even from death.'),
 
   // Vespertine
   outOfTheDark: card('Out of the Dark', 3, P, 2, ['Engage', B], 'enemy', [{ op: 'engage', reach: 1, length: 25 }], 'Engage (1, 25).'),
@@ -414,7 +419,7 @@ export const CARDS = {
 
   // Saint Halyard
   rescueLine: card('Rescue Line', 1, P, 2, [B], 'ally', [{ op: 'rescue', reach: 3 }], 'An ally within 3 comes to her cell, out of reach of later engages.'),
-  foghorn: card('Foghorn', 2, P, 5, ['Engage', B], 'enemy', [{ op: 'engage', reach: 2, length: 35 }, { op: 'taunt', ticks: 15 }], 'Engage (2, 35); every enemy there attacks Halyard for 15 ticks.'),
+  foghorn: card('Foghorn', 2, P, 5, ['Engage', B], 'enemy', [{ op: 'engage', reach: 2, length: 35 }, { op: 'taunt', ticks: 15 }, { op: 'empower', who: 'source', res: 40 }], 'Engage (2, 35); every enemy there attacks Halyard for 15 ticks, and she has +40 RES.'),
   keepersOath: card("Keeper's Oath", 1, P, 4, ['Join', B], 'none', [{ op: 'join', reach: 3 }, { op: 'empower', who: 'engagement', res: 30 }], 'Join (3); allies there +30 RES.'),
   beacon: card('Beacon', 2, M, 0, [B, 'Ultimate'], 'ally', [{ op: 'beacon' }], 'An allied hero anywhere arrives on her cell.'),
 
@@ -451,7 +456,7 @@ export const HEROES = {
     name: 'The Tallow Duchess', role: 'top',
     stats: { hp: 1150, dmg: 120, res: 10, spd: 9 },
     map: { name: 'Drip', text: 'Melts an allied minion on her cell: heals 60 and +1 DMG for good.', every: 5, op: { op: 'siphon', n: 1, heal: 60, who: 'self', grow: { dmg: 1 } } },
-    fight: { name: 'Gutter', text: '120% DMG, +1% for every 1% HP she is missing, healing half; costs 5% max HP above half health.', every: 3, op: { op: 'strike', pct: 120, pick: 'target', drain: 50, toll: 5, low: 1 } },
+    fight: { name: 'Gutter', text: '120% DMG, +1% for every 1% HP she is missing, healing half; costs 5% max HP above half health.', every: 2, op: { op: 'strike', pct: 120, pick: 'target', drain: 50, toll: 5, low: 1 } },
     ult: { kind: 'trigger', name: 'Last Light', text: 'Under 20% HP in a fight: double DMG and cannot die until it ends, burning 2% a tick; then home at 1 HP.', cooldown: 4, when: { on: 'selfBelow', pct: 20 }, op: { op: 'undying', dmgPct: 100, burn: 2 } },
     cards: ['snuff', 'waxSeal', 'rekindle'],
   },
@@ -467,7 +472,7 @@ export const HEROES = {
     name: 'Vespertine', role: 'jungle',
     stats: { hp: 700, dmg: 165, res: 5, spd: 17 },
     map: { name: 'Dusk', text: 'Seen only on the same cell as an enemy hero or structure.', every: 0, op: { op: 'dusk' } },
-    fight: { name: 'Puncture', text: '160% DMG to the weakest enemy; a kill grants another turn.', every: 2, op: { op: 'strike', pct: 160, pick: 'weakest', again: true } },
+    fight: { name: 'Puncture', text: '150% DMG to the weakest enemy; a kill grants another turn.', every: 2, op: { op: 'strike', pct: 150, pick: 'weakest', again: true } },
     ult: { kind: 'card', name: 'Nightfall', text: 'A card: the enemy sees only where it stands until the next fight phase.', cooldown: 4, card: 'nightfall' },
     cards: ['outOfTheDark', 'moonpath', 'fade'],
   },
@@ -476,7 +481,7 @@ export const HEROES = {
     stats: { hp: 900, dmg: 140, res: 20, spd: 14 },
     map: { name: 'Glean', text: 'Aggressive: kills an enemy minion next to him and takes its XP.', every: 4, op: { op: 'glean', n: 1, store: 0 } },
     fight: { name: 'Reckon', text: "Every hit an ally lands in his fight is a Bead (max 10). Reckon: 130% DMG +20% per Bead to the weakest enemy, spending them all.", every: 3, op: { op: 'strike', pct: 130, pick: 'weakest', perCharge: 20, spend: 10, ledger: 10 } },
-    ult: { kind: 'trigger', name: 'Final Count', text: 'A hero dies within 2: +5 Beads and his next turn is a Reckon.', cooldown: 2, when: { on: 'death', range: 2 }, op: { op: 'tally', n: 5 } },
+    ult: { kind: 'trigger', name: 'Final Count', text: 'A hero dies within 2: he feeds, healing 20%, +5 Beads, and his next turn is a Reckon.', cooldown: 2, when: { on: 'death', range: 2 }, op: { op: 'tally', n: 5, heal: 20 } },
     cards: ['circling', 'updraught', 'sumOfDebts'],
   },
   mothTenor: {
@@ -521,7 +526,7 @@ export const HEROES = {
   },
   brassReliquary: {
     name: 'Brass Reliquary', role: 'carry',
-    stats: { hp: 850, dmg: 135, res: 20, spd: 7 },
+    stats: { hp: 950, dmg: 135, res: 20, spd: 7 },
     map: { name: 'Bombard', text: '80 damage to the nearest enemy structure within 2.', every: 5, op: { op: 'bombard', amount: 80, reach: 2 } },
     fight: { name: 'Grapeshot', text: 'Every turn: 60% DMG to every enemy.', every: 1, op: { op: 'cleave', pct: 60 } },
     ult: { kind: 'card', name: 'Relic Shell', text: 'A card: 600 damage to an enemy hero or structure within 4.', cooldown: 4, card: 'relicShell' },

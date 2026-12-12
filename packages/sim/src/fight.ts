@@ -352,6 +352,7 @@ export function triggerOp(s: MatchState, h: Hero, subject: Hero, op: TriggerOp):
       heal(s, subject, idiv(maxHp(subject) * op.pct, 100));
       return;
     case 'tally':
+      if (alive(h)) heal(s, h, idiv(maxHp(h) * op.heal, 100));
       h.fx.opening = true;
       return;
   }

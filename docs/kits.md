@@ -21,7 +21,7 @@ Generated from `packages/sim/src/content.ts` by `npm run kits -w @soiree/sim`; d
 HP 1150 · DMG 120 · RES 10 · SPD 9
 
 - **Map · Drip**, every 5 ticks: Melts an allied minion on her cell: heals 60 and +1 DMG for good.
-- **Fight · Gutter**, every 3 turns: 120% DMG, +1% for every 1% HP she is missing, healing half; costs 5% max HP above half health.
+- **Fight · Gutter**, every 2 turns: 120% DMG, +1% for every 1% HP she is missing, healing half; costs 5% max HP above half health.
 - **Ultimate · Last Light (trigger)**: Under 20% HP in a fight: double DMG and cannot die until it ends, burning 2% a tick; then home at 1 HP.
 
 | Card | Cost | When | Keywords | Text |
@@ -43,21 +43,21 @@ HP 1000 · DMG 110 · RES 20 · SPD 12
 | High Noon | 3 | i5 | Engage | Engage (1, 40); every turn Gnomon takes in it is an Eclipse Cut. |
 | Hour Hand | 1 | i0 | - | Your other cards this phase resolve 2 initiatives earlier; Gnomon's first turn in his next fight comes on tick 1. |
 | Stopped Clock | 2 | i3 | - | An enemy within 3 loses its first 2 turns in its next fight. |
-| Rewind | 3 | i9 | Ultimate | Gnomon and an ally go back to their HP and place at the start of the phase, even from death. |
+| Rewind | 4 | i9 | Ultimate | Gnomon and an ally go back to their HP and place at the start of the phase, even from death. |
 
 ## Vespertine (jungle)
 
 HP 700 · DMG 165 · RES 5 · SPD 17
 
 - **Map · Dusk**: Seen only on the same cell as an enemy hero or structure.
-- **Fight · Puncture**, every 2 turns: 160% DMG to the weakest enemy; a kill grants another turn.
+- **Fight · Puncture**, every 2 turns: 150% DMG to the weakest enemy; a kill grants another turn.
 - **Ultimate · Nightfall (card, cooldown 4)**: A card: the enemy sees only where it stands until the next fight phase.
 
 | Card | Cost | When | Keywords | Text |
 |---|---|---|---|---|
 | Out of the Dark | 3 | i2 | Engage | Engage (1, 25). |
 | Moonpath | 0 | M | - | Vespertine moves up to 3 cells, for nothing. |
-| Fade | 1 | i4 | Tactic | Vespertine leaves the next fight after tick 10 and joins the next allied fight within 3; later engages cannot target her. |
+| Fade | 1 | i4 | Tactic | Vespertine leaves her next fight at her first kill (or after tick 20) and joins the next allied fight within 3; later engages cannot target her. |
 | Nightfall | 3 | S | Ultimate | Until the next fight phase is over, the enemy sees only where it stands. |
 
 ## Carrion Abacus (jungle)
@@ -66,13 +66,13 @@ HP 900 · DMG 140 · RES 20 · SPD 14
 
 - **Map · Glean**, every 4 ticks: Aggressive: kills an enemy minion next to him and takes its XP.
 - **Fight · Reckon**, every 3 turns: Every hit an ally lands in his fight is a Bead (max 10). Reckon: 130% DMG +20% per Bead to the weakest enemy, spending them all.
-- **Ultimate · Final Count (trigger)**: A hero dies within 2: +5 Beads and his next turn is a Reckon.
+- **Ultimate · Final Count (trigger)**: A hero dies within 2: he feeds, healing 20%, +5 Beads, and his next turn is a Reckon.
 
 | Card | Cost | When | Keywords | Text |
 |---|---|---|---|---|
 | Circling | 1 | i7 | Engage | Engage (3, 30) a hero under 50% HP. |
 | Updraught | 1 | M | - | Carrion Abacus moves up to 5 cells. |
-| Sum of Debts | 1 | i4 | Join | Carrion Abacus joins (3); his first turn there is a Reckon. |
+| Sum of Debts | 1 | i4 | Join | Carrion Abacus joins (3) with 5 Beads already counted; his first turn there is a Reckon. |
 
 ## Moth Tenor (mid)
 
@@ -115,7 +115,7 @@ HP 1000 · DMG 60 · RES 30 · SPD 9
 | Card | Cost | When | Keywords | Text |
 |---|---|---|---|---|
 | Rescue Line | 1 | i2 | - | An ally within 3 comes to her cell, out of reach of later engages. |
-| Foghorn | 2 | i5 | Engage | Engage (2, 35); every enemy there attacks Halyard for 15 ticks. |
+| Foghorn | 2 | i5 | Engage | Engage (2, 35); every enemy there attacks Halyard for 15 ticks, and she has +40 RES. |
 | Keeper's Oath | 1 | i4 | Join | Join (3); allies there +30 RES. |
 | Beacon | 2 | M | Ultimate | An allied hero anywhere arrives on her cell. |
 
@@ -143,13 +143,13 @@ HP 800 · DMG 90 · RES 15 · SPD 10
 
 | Card | Cost | When | Keywords | Text |
 |---|---|---|---|---|
-| Kill Line | 4 | i8 | Engage | Engage (1, 30) a hero under 60% HP: the last word. |
+| Kill Line | 4 | i8 | Engage | Engage (1, 30) a hero under 70% HP: the last word. |
 | Bone Needle | 1 | i2 | Tactic | Scrimshander's first attack in the next fight comes on tick 1 and deals 300% DMG. |
 | Etch | 1 | S | - | Next map phase, every minion Scrimshander kills is two Scrimshaw. |
 
 ## Brass Reliquary (carry)
 
-HP 850 · DMG 135 · RES 20 · SPD 7
+HP 950 · DMG 135 · RES 20 · SPD 7
 
 - **Map · Bombard**, every 5 ticks: 80 damage to the nearest enemy structure within 2.
 - **Fight · Grapeshot**, every turn: Every turn: 60% DMG to every enemy.

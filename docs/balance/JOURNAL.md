@@ -231,3 +231,24 @@ Nightfall. Reactive staples (Fall Back, Reinforce) are fine but rare.
   Reckon lands at 230% on the weakest enemy: the scavenger arrives to collect.
   In `v10` it went 108-71 and Abacus died 2.4 times a match, the most of any
   hero, joining fights with an empty Ledger.
+- `v11` came out identical to `v10` to the last digit: the new `beads` op was
+  missing from the set of armed ops, so the card silently did nothing. The
+  set is now built from a record keyed by the `ArmedOp` union, so the type
+  checker refuses a new armed op that is not in it. `v11b` (with the fix):
+  Sum of Debts chosen 18% -> 24%, but Abacus still 43%.
+- **`v12`: Final Count feeds** him: when a hero dies within 2, Abacus heals
+  20% as well as taking 5 Beads. Carrion, at last. Abacus 43% -> 51%.
+- **Noise.** `v12` and `v12b` are the same rules on different seeds (128
+  each). The support pair read 37/63 in one and 48/52 in the other. A pair's
+  gap at 128 matches swings by about 9 points either way, so from here on a
+  change is judged on 256 matches. Together they say: Gnomon 58 / Duchess 42
+  (Gnomon gained most from the Rewind fix), Ghast 57 / Halyard 43 (Halyard
+  dies 3.9 times a match beside the Reliquary), Scrimshander 56 / Reliquary
+  44 (the Reliquary dies most of anyone, 3.2).
+- **`v13`** (256): Rewind costs 4; Gutter every 2nd turn, not 3rd (the Duchess
+  barely dies but barely matters, 6 abilities a match); Foghorn also gives
+  Halyard +40 RES while she calls every enemy onto herself; Reliquary HP 950.
+  Result (256): top 53/47, support 52/48 (Halyard 2.1 deaths, was 2.5),
+  carry 51/49. The jungle pair reads 59/41 for Vespertine, though `v12` +
+  `v12b` had it 51/49; she has been at 53-59% in every run since `v9`.
+- **`v14`** (256): Puncture 160% -> 150%.
