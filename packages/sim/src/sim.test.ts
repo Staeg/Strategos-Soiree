@@ -168,11 +168,13 @@ describe('map phase', () => {
   });
 
   it('holds a hero under its own tower and turns the enemy hero there on the tower', () => {
-    const s = createMatch(5);
+    const s = begun(5);
     const [ours, theirs] = [s.heroes.find((h) => h.side === 0 && h.role === 'top')!, s.heroes.find((h) => h.side === 1 && h.role === 'top')!];
     const tower = s.structures.find((st) => st.side === 0 && st.kind === 'outer' && LANES[0].includes(st.cell))!;
     s.heroes.filter((h) => h !== ours && h !== theirs).forEach((h) => { h.cell = CORE[h.side]; h.retreating = true; });
-    for (const h of [ours, theirs]) [h.cell, h.roam] = [tower.cell, tower.cell];
+    // Ours holds at its outer tower; theirs, caught behind it, steps back up the lane onto the tower's cell.
+    ours.cell = tower.cell;
+    theirs.cell = LANES[0][LANES[0].indexOf(tower.cell) - 1]!;
     const [hp, towerHp] = [ours.hp, tower.hp];
     advance(s, []);
     expect(ours.cell).toBe(tower.cell);
