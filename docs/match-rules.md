@@ -32,8 +32,8 @@ Order inside a tick: respawns and retreat checks, heroes walk, map abilities,
 then every cell fights at once (all intents gathered before any applies),
 then free minions march, then camps refill, waves spawn, cards are drawn.
 
-- **Waves**: 12 minions per lane per side every 8 ticks, walking one cell a
-  tick. Each minion has a 10% chance per tick to strike: an enemy minion if
+- **Waves**: 12 minions per lane per side every 8 ticks, plus 1 for every
+  enemy structure already fallen in that lane, walking one cell a tick. Each minion has a 10% chance per tick to strike: an enemy minion if
   any, else an enemy structure (50), else an enemy hero (50). A minion that
   strikes a hero stays put that tick, which staggers waves. **(gap fill)**
   Minions are pinned while enemy minions or an enemy structure share their
@@ -43,8 +43,8 @@ then free minions march, then camps refill, waves spawn, cards are drawn.
   when aggressive. On a camp they deal 1 or 2 times their DMG instead (less
   the camp's RES), felling its creeps in turn with damage spilling over. **(gap fill)** Structures kill one enemy minion
   a tick, or shoot an enemy hero for 120 when no enemy minion shields them.
-  Aggressive heroes chip an unshielded enemy structure for a flat 25 a tick;
-  passive ones don't. Towers 1500 (outer), 2000 (inner), core 3000.
+  Aggressive heroes chip an enemy structure for a flat 25 a tick, but only
+  standing beside their own minions; passive ones don't. Towers 1500 (outer), 2000 (inner), core 3000.
 - **Routing**: laners meet the nearest enemy minions they can see on their
   side of the enemy's next tower, else walk with their own wave's front, else
   hold at their outer tower; they only step under an enemy tower while their
@@ -55,12 +55,13 @@ then free minions march, then camps refill, waves spawn, cards are drawn.
   further ahead along the lane is exposed. Each enemy hero on that cell gets a
   free hit on it (its DMG against the hero's RES), and it withdraws one cell
   towards home. A hero under its own tower is never exposed: it holds its
-  cell, and each enemy hero there hits the tower for its DMG instead.
+  cell, and the tower shoots the enemy heroes there that no minion shields.
   Laners walk back up behind their wave, so lanes rock back and
   forth with the waves and structures wear down.
 - **Retreat**: below 40% HP (passive) or 20% (aggressive), a hero walks home on
   the next tick. **(gap fill)** The own core heals 25% max HP per tick; the hero
-  heads back out at full HP. Dead heroes respawn at the core after 15 ticks.
+  heads back out at full HP. Dead heroes respawn at the core after 15 ticks,
+  plus 1 tick per 100 XP they hold.
   Walking home, a hero takes a shortest way, and of the equally short ones
   the way with the most lane cells on it.
 - **No orders on the map.** Stances and the jungler's first camp are set in
@@ -70,15 +71,18 @@ then free minions march, then camps refill, waves spawn, cards are drawn.
   until it is cleared or seen empty; then the jungler picks as below.
 - **Encounters**: when heroes of both sides stand together on a jungle cell
   (usually a jungler raiding in aggressive stance), a fight phase starts at
-  once with the cards and mana the sides hold (no new mana). Heroes walking
-  home never start one. When any fight phase ends with both sides still on a
+  once with the cards and mana the sides hold (no new mana), and at
+  initiative 5 every hero still on that cell is engaged in a 40-tick brawl.
+  An encounter leaves the next scheduled fight phase where it was, and none
+  starts within 15 ticks of the last fight phase. Heroes walking home never
+  start one. When any fight phase ends with both sides still on a
   jungle cell, the hero lowest on HP there walks home, until only one side
   holds the cell.
 - **Fog**: a side sees cells with its heroes, minions or structures, cells
   next to its standing structures, and map-ability/ultimate reveals. The AI
   and the client both only ever get this view (`viewFor`).
 - **XP**: a minion death gives 1 XP to each enemy hero on its cell plus 1
-  shared between them; a creep gives its camp's XP, shared; hero kills 10 + 10 shared; a fallen tower 10
+  shared between them; a creep gives its camp's XP, shared; hero kills 10 + 10 shared, plus a bounty of 10% of the victim's XP shared by its killers; a fallen tower 10
   to every enemy hero. Every 10 XP: +1 DMG, +10 HP, +1 RES (a tenth of the
   original rate). Shared XP is stored in 60ths so splits stay exact.
 - Every 7 ticks both sides draw. A fight phase starts 50 ticks after the
@@ -124,7 +128,7 @@ to 10 more carried over), spent across all three stages; an encounter gives
 none. Every card names the stages it can be played in. A side holding no
 card for motion or play is in at once for that stage.
 
-1. **Motion**: move cards (Sprint, Roam, the special moves, Shadow Step,
+1. **Motion**: move cards (Sprint, Roam, the special moves,
    Beacon) are aimed and checked against the board as it stood before any
    of them, then all land together, with no initiative.
 2. **Play**: cards name a source hero and, if needed, a target, and resolve

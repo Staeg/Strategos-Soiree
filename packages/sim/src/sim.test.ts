@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createAgent, DIFFICULTIES } from './ai.ts';
 import { CELLS, CORE, JUNGLE, JUNGLE_HALVES, LANES, N_CELLS, NEIGHBOURS, STRUCTURE_SITES, distance, isLane, mirror, opposite, stepHome, stepToward } from './board.ts';
 import {
-  CAMP_IDS, CARDS_KEPT, DOUBLED, DRAW_EVERY, FIGHT_EVERY, MANA_PER_PHASE, STAPLES, WAVE_SIZE, XP_UNIT, buildDeck, campDef, lineups,
+  CAMP_IDS, CARDS_KEPT, DOUBLED, DRAW_EVERY, ENCOUNTER_COOLDOWN, FIGHT_EVERY, MANA_PER_PHASE, STAPLES, WAVE_SIZE, XP_UNIT, buildDeck, campDef, lineups,
   type CardId, type HeroId,
 } from './content.ts';
 import { awardXp, kill, maxHp, stats } from './hero.ts';
@@ -156,18 +156,17 @@ describe('map phase', () => {
     expect(distance(jungler.cell, s.camps[camp]!.cell)).toBe(start - 3);
   });
 
-  it('holds a hero under its own tower and turns the enemy hero there on the tower', () => {
+  it('holds a hero under its own tower, where the enemy hero cannot hit the tower', () => {
     const s = createMatch(5);
     const [ours, theirs] = [s.heroes.find((h) => h.side === 0 && h.role === 'top')!, s.heroes.find((h) => h.side === 1 && h.role === 'top')!];
     const tower = s.structures.find((st) => st.side === 0 && st.kind === 'outer' && LANES[0].includes(st.cell))!;
     s.heroes.filter((h) => h !== ours && h !== theirs).forEach((h) => { h.cell = CORE[h.side]; h.retreating = true; });
-    for (const h of [ours, theirs]) [h.cell, h.roam] = [tower.cell, tower.cell];
+    for (const h of [ours, theirs]) h.cell = tower.cell;
     const [hp, towerHp] = [ours.hp, tower.hp];
     advance(s, []);
     expect(ours.cell).toBe(tower.cell);
     expect(ours.hp).toBe(hp);
-    expect(theirs.cell).not.toBe(tower.cell);
-    expect(towerHp - tower.hp).toBe(stats(theirs).dmg);
+    expect(tower.hp).toBe(towerHp);
   });
 
   it('shares XP exactly', () => {
@@ -399,7 +398,7 @@ describe('fight phase rules', () => {
     expect(s.heroes[4]!.fx.armed).toHaveLength(1);
     advance(s, []);
     expect(s.phase).toBe('clash');
-    expect(s.heroes[4]!.fx.surgePct).toBe(20);
+    expect(s.heroes[4]!.fx.dmgPct).toBe(30);
     expect(s.heroes[4]!.fx.armed).toEqual([]);
   });
 
@@ -466,7 +465,7 @@ describe('fight phase rules', () => {
     kill(s, s.heroes[0]!, []);
     s.heroes[0]!.ultReadyAt = 0;
     s.sides[0].hand = ['rewind'];
-    run(s, [{ type: 'play', side: 0, handIndex: 0, source: 0, target: { kind: 'none' } }]);
+    run(s, [{ type: 'play', side: 0, handIndex: 0, source: 0, target: { kind: 'hero', uid: 1 } }]);
     expect(s.heroes[0]!.respawnAt).toBe(-1);
     expect(s.heroes[0]!.cell).toBe(mid);
     expect(s.heroes[0]!.hp).toBe(600);
@@ -529,22 +528,23 @@ describe('motion, encounters and the way home', () => {
     expect(s.stage).toBe('play');
   });
 
-  it('calls a fight phase at once when rivals meet in the jungle, on the mana in hand, and the next one 50 ticks after', () => {
+  it('calls a fight phase at once when rivals meet in the jungle, on the mana in hand, without moving the next one', () => {
     const s = begun(11, TEAMS);
     const camp = s.camps.findIndex((c) => c.owner === 0);
     const [a, b] = [s.heroes[1]!, s.heroes[6]!];
     s.sides[0].mana = 3;
+    s.lastFight = -ENCOUNTER_COOLDOWN;
+    const next = s.nextFight;
     // Both junglers go for the same camp, and stand on it.
     a.camp = b.camp = camp;
     a.cell = b.cell = s.camps[camp]!.cell;
     advance(s, []);
     expect(s.events.find((e) => e.type === 'encounter')).toEqual({ type: 'encounter', cell: a.cell });
-    expect([s.phase, s.fightPhase, s.sides[0].mana]).toEqual(['plan', 1, 3]);
-    const tick = s.mapTick;
+    expect([s.phase === 'map', s.fightPhase, s.sides[0].mana]).toEqual([false, 1, 3]);
     idle(s, (x) => x.phase === 'map');
-    expect(s.nextFight).toBe(tick + FIGHT_EVERY);
-    // They parted: whoever is lower on HP walks home.
-    expect([a, b].filter((h) => h.retreating)).toHaveLength(1);
+    expect(s.nextFight).toBe(next);
+    // The brawl settles it: one of them is carried home.
+    expect([a, b].filter((h) => h.respawnAt >= 0)).toHaveLength(1);
   });
 
   it('sends the rival lowest on HP home when a fight phase ends with both sides on a jungle cell', () => {
@@ -602,7 +602,7 @@ describe('simulation', () => {
 
   it('plays every difficulty pairing to a finish', () => {
     for (const a of DIFFICULTIES) for (const b of DIFFICULTIES) {
-      const { final } = runMatch(77, [createAgent(a, 1), createAgent(b, 2)], 6000);
+      const { final } = runMatch(77, [createAgent(a, 1), createAgent(b, 2)]);
       expect(final.phase).toBe('over');
       expect(final.heroes).toHaveLength(10);
       expect(final.minions.every((m) => m.n > 0)).toBe(true);

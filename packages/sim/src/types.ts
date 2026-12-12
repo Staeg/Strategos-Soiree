@@ -80,6 +80,8 @@ export interface FightFx {
   firstHitPct: number;
   /** Leaves the engagement after this fight tick, or -1. */
   fadeAt: number;
+  /** Leaves the engagement right after its first kill too. */
+  fadeOnKill: boolean;
   /** The next turn is spent attacking an ally. */
   swooned: boolean;
   /** Until this fight tick, every turn is spent attacking an ally. */

@@ -84,7 +84,7 @@ function opRules(op: CardOp, who: string, Who: string, owner: HeroId | undefined
     case 'quick':
       return `${next}, ${who}'s first turn comes on the very first fight tick.`;
     case 'fade':
-      return `${who} walks out of the next fight this phase after fight tick ${op.tick}, to the nearest jungle cell${op.rejoin ? `, and then joins the next allied fight within ${cells(op.rejoin)} this phase` : ''}.`;
+      return `${who} walks out of the next fight this phase ${op.onKill ? `right after its first kill, or at the latest after fight tick ${op.tick}` : `after fight tick ${op.tick}`}, to the nearest jungle cell${op.rejoin ? `, and then joins the next allied fight within ${cells(op.rejoin)} this phase` : ''}.`;
     case 'firstHit':
       return `${who}'s first attack ${next} deals ${op.pct}% DMG.`;
     case 'opening':

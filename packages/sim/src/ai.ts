@@ -204,7 +204,8 @@ class Tactician extends Novice {
           }
           break;
         case 'empower': case 'quick': case 'firstHit': case 'opening': case 'procession': case 'taunt': case 'charm':
-          if (ahead) offer(NONE, 3);
+          // A rider on an aimed card (Snuff's opening, Lure's charm) is aimed by its other ops.
+          if (ahead && def.aim === 'none') offer(NONE, 3);
           break;
         case 'hasten':
           if (plans.length) offer(NONE, 3);

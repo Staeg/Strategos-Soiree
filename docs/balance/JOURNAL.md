@@ -150,3 +150,31 @@ gain over passing. For strategy cards it is noisy and for Nightfall it is
 blind (rollouts see everything, so hiding has no value to them). For engage
 cards, K-D and margin per fight are the better evidence: Foghorn's worth is
 -270 yet its fights go 179-58.
+
+## Checkpoint 3: iterations 7 and 8 (labels `v7`, `v8`)
+
+- **Kill Line** becomes a finisher: Engage (1, 30) a hero under 70% HP (60% in
+  `v7` made it playable in only 13% of the hands that held it, and
+  Scrimshander fell to 45%). In `v8` it is played 148 times and goes 138-2:
+  still the best card in the game per play, but it is a carry's one
+  signature at the highest cost, and Scrimshander sits at 54%. Left alone on
+  purpose: this is the card the player should be thrilled to draw.
+- **Fade** leaves the fight at Vespertine's first kill (or after tick 20) and
+  rejoins the next allied fight within 3: a kill chain across fights instead
+  of a retreat. Worth -23 -> +13.
+- **Unmake** costs 1 Void per enemy, not 2: Lacuna used it 2.1 times a match.
+  Lacuna 46% -> 56% (`v7`) -> 48% (`v8`, after the other changes).
+- **Press the Attack** +30% DMG; **Brace** and **Bone Needle** also give the
+  first turn on tick 1 (the Reliquary is the slowest hero, and a needle that
+  lands late lands on a corpse); **Wax Seal** takes 2 turns.
+- Fix: the Tactician offered riders (Snuff's opening) with no target, which
+  the sim rejects; a Tactician-vs-Tactician match then never left its plan
+  stage. This also wasted the rival model's choices in the Strategist's
+  rollouts.
+
+`v8` (128): every hero 46-54%. 15.2 deaths a match, 52% of fight phases kill
+nobody, first blood's side wins 55%, first tower's side 52%, the XP leader at
+t400 70%. Low-use cards (chosen under 10% of the time they are playable) are
+now the reactive ones: Fall Back, Reinforce, Press the Attack, Fade. Each is
+played 50-300 times; they are cards for the right moment, and the planner
+does take them when it comes.

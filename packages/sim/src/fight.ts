@@ -99,6 +99,7 @@ function arm(s: MatchState, h: Hero, e: Engagement, { op, target }: { op: ArmedO
       return;
     case 'fade':
       fx.fadeAt = op.tick;
+      fx.fadeOnKill = !!op.onKill;
       if (op.rejoin) fx.armed.push({ op: { op: 'join', reach: op.rejoin }, target: -1 });
       return;
     case 'firstHit':
@@ -204,7 +205,7 @@ function calm(h: Hero): void {
 export const freshFx = (): FightFx => ({
   engagement: -1, shield: 0, evadeAfter: 99, aloof: false, armed: [], opening: false, stalled: 0,
   dmgPct: 0, surgePct: 0, surgeUntil: 0, res: 0, spd: 0, focus: -1, focusUntil: 0,
-  slowPct: 0, slowSpd: 0, slowUntil: 0, exposePct: 0, exposeUntil: 0, firstHitPct: 0, fadeAt: -1,
+  slowPct: 0, slowSpd: 0, slowUntil: 0, exposePct: 0, exposeUntil: 0, firstHitPct: 0, fadeAt: -1, fadeOnKill: false,
   swooned: false, charmUntil: 0, waxed: false, muted: 0, undying: false, burn: 0, nextTurn: 0, lastTurn: 0, turns: 0,
 });
 
@@ -258,6 +259,7 @@ function turn(s: MatchState, h: Hero, e: Engagement): void {
   aftermath(s, e);
   // Another turn only for a kill that stuck: not one an undying or reprieved hero shrugged off.
   const killed = hits.some((x) => x.uid >= 0 && x.uid !== h.uid && !alive(s.heroes[x.uid]!));
+  if (killed && fx.fadeOnKill) fx.fadeAt = Math.min(fx.fadeAt, s.fightTick);
   if (again && killed && alive(h) && !e.over) turn(s, h, e);
 }
 

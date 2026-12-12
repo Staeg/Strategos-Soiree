@@ -236,7 +236,8 @@ export type ArmedOp =
   | { op: 'quick' }
   /** The hero leaves the engagement after fight tick `tick`, for the nearest jungle cell. */
   /** With `rejoin`, the hero then joins the next allied engagement within that reach this phase. */
-  | { op: 'fade'; tick: number; rejoin?: number }
+  /** With `onKill`, it also leaves right after its first kill. */
+  | { op: 'fade'; tick: number; rejoin?: number; onKill?: boolean }
   /** The hero's first attack deals pct% DMG. */
   | { op: 'firstHit'; pct: number }
   /** The hero's first turn is its fight ability. */
@@ -389,7 +390,7 @@ export const CARDS = {
   // Vespertine
   outOfTheDark: card('Out of the Dark', 3, P, 2, ['Engage', B], 'enemy', [{ op: 'engage', reach: 1, length: 25 }], 'Engage (1, 25).'),
   moonpath: card('Moonpath', 0, M, 0, [B], 'cell', [{ op: 'move', reach: 3 }], 'Vespertine moves up to 3 cells, for nothing.'),
-  fade: card('Fade', 1, P, 4, ['Tactic', B], 'none', [{ op: 'fade', tick: 10, rejoin: 3 }, { op: 'evade' }], 'Vespertine leaves the next fight after tick 10 and joins the next allied fight within 3; later engages cannot target her.'),
+  fade: card('Fade', 1, P, 4, ['Tactic', B], 'none', [{ op: 'fade', tick: 20, rejoin: 3, onKill: true }, { op: 'evade' }], 'Vespertine leaves her next fight at her first kill (or after tick 20) and joins the next allied fight within 3; later engages cannot target her.'),
   nightfall: card('Nightfall', 3, S, 0, [B, 'Ultimate'], 'none', [{ op: 'nightfall' }], 'Until the next fight phase is over, the enemy sees only where it stands.'),
 
   // Carrion Abacus
@@ -421,7 +422,7 @@ export const CARDS = {
   vintage: card('Vintage', 2, S, 0, [B], 'none', [{ op: 'rally', where: 'cell' }], "Next map phase, allied minions on Vintner Ghast's cell strike twice as often."),
 
   // Scrimshander
-  killLine: card('Kill Line', 4, P, 8, ['Engage', B], 'enemy', [{ op: 'engage', reach: 1, length: 30, below: 60 }], 'Engage (1, 30) a hero under 60% HP: the last word.'),
+  killLine: card('Kill Line', 4, P, 8, ['Engage', B], 'enemy', [{ op: 'engage', reach: 1, length: 30, below: 70 }], 'Engage (1, 30) a hero under 70% HP: the last word.'),
   boneNeedle: card('Bone Needle', 1, P, 2, ['Tactic', B], 'none', [{ op: 'firstHit', pct: 300 }, { op: 'quick' }], "Scrimshander's first attack in the next fight comes on tick 1 and deals 300% DMG."),
   etch: card('Etch', 1, S, 0, [B], 'none', [{ op: 'etch', mult: 2 }], 'Next map phase, every minion Scrimshander kills is two Scrimshaw.'),
 
