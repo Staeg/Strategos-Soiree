@@ -39,11 +39,22 @@ export function gainXp(s: MatchState, h: Hero, units: number): void {
   if (alive(h)) h.hp += maxHp(h) - before;
 }
 
+export type XpSource = 'minion' | 'camp' | 'hero' | 'tower';
+
+/**
+ * Instrumentation for tuning scripts: told of every XP award as it happens.
+ * The sim never reads it, so it cannot change a match.
+ */
+export const telemetry: { xp?: (h: Hero, units: number, from: XpSource) => void } = {};
+
 /** `each` points to every receiver, plus `shared` points split evenly between them. */
-export function awardXp(s: MatchState, receivers: Hero[], each: number, shared: number): void {
+export function awardXp(s: MatchState, receivers: Hero[], each: number, shared: number, from: XpSource = 'minion'): void {
   if (receivers.length === 0) return;
   const split = idiv(shared * XP_UNIT, receivers.length);
-  for (const h of receivers) gainXp(s, h, each * XP_UNIT + split);
+  for (const h of receivers) {
+    gainXp(s, h, each * XP_UNIT + split);
+    telemetry.xp?.(h, each * XP_UNIT + split, from);
+  }
 }
 
 export function heal(s: MatchState, h: Hero, amount: number): number {
@@ -62,5 +73,5 @@ export function kill(s: MatchState, h: Hero, killers: Hero[]): void {
   h.retreating = false;
   h.camp = -1;
   s.events.push({ type: 'death', uid: h.uid });
-  awardXp(s, killers, XP_HERO, XP_HERO);
+  awardXp(s, killers, XP_HERO, XP_HERO, 'hero');
 }

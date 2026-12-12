@@ -18,9 +18,14 @@ import type { Camp, Command, Hero, MatchState, Side, SideState, Stage } from './
  * see `Phase`.
  */
 
-/** Without explicit lineups, the seed decides which of each role's two heroes plays for which side. The ball opens on a strategy stage. */
-export function createMatch(seed: number, teams: readonly [readonly HeroId[], readonly HeroId[]] = lineups(seed)): MatchState {
-  const rng = { map: seedRng(seed, 1), fight: seedRng(seed, 2), cards: seedRng(seed, 3) };
+/**
+ * Without explicit lineups, the seed decides which of each role's two heroes
+ * plays for which side. `luck` reseeds the dice alone (minions, fights, card
+ * draws) and leaves lineups and camps to the seed, so a tuning script can
+ * replay one match-up under different luck. The ball opens on a strategy stage.
+ */
+export function createMatch(seed: number, teams: readonly [readonly HeroId[], readonly HeroId[]] = lineups(seed), luck = seed): MatchState {
+  const rng = { map: seedRng(luck, 1), fight: seedRng(luck, 2), cards: seedRng(luck, 3) };
   const camps = campLayout(seedRng(seed, 4));
   const heroes: Hero[] = [];
   for (const side of [0, 1] as const) {

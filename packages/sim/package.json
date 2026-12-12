@@ -10,7 +10,9 @@
   "scripts": {
     "typecheck": "tsc -p .",
     "arena": "tsx scripts/arena.ts",
-    "jungle": "tsx scripts/jungle.ts"
+    "jungle": "tsx scripts/jungle.ts",
+    "playtest": "tsx scripts/playtest.ts",
+    "report": "tsx scripts/report.ts"
   },
   "devDependencies": {
     "tsx": "^4.20.0"

@@ -7,7 +7,7 @@ import { alive, awardXp, foe, heal, heroesOn, idiv, kill, maxHp, mitigate, stats
 import { addCharge, aura, boon, grow, shadowCell } from './powers.ts';
 import { chance, randInt } from './rng.ts';
 import { visibility } from './vision.ts';
-import type { Camp, Hero, LaneId, MatchState, Side, Structure } from './types.ts';
+import type { Camp, Hero, LaneId, MatchState, Side, Structure, StructureHit } from './types.ts';
 
 /**
  * One map tick, about a second of the match. Heroes decide and walk first;
@@ -118,7 +118,7 @@ function laning(s: MatchState): void {
     const ti = contested(h) && uncovered(s, h) ? towerOf(h) : -1;
     if (ti >= 0 && !sieges.has(ti)) sieges.set(ti, heroesOn(s, h.cell, foe(h.side)).reduce((n, e) => n + stats(e).dmg, 0));
   }
-  for (const [ti, amount] of [...sieges].sort((a, b) => a[0] - b[0])) damageStructure(s, ti, amount);
+  for (const [ti, amount] of [...sieges].sort((a, b) => a[0] - b[0])) damageStructure(s, ti, amount, 'hero');
   exposed.forEach((h, i) => {
     const lane = LANES_AT[h.cell]![0]!;
     const path = LANES[lane];
@@ -236,7 +236,7 @@ export function mapOp(s: MatchState, h: Hero, op: MapOp, cell: number): boolean 
         if (best < 0 || distance(cell, st.cell) < distance(cell, s.structures[best]!.cell)) best = i;
       });
       if (best < 0) return false;
-      damageStructure(s, best, op.amount);
+      damageStructure(s, best, op.amount, 'ability');
       return true;
     }
     case 'shadow': case 'dusk': case 'carve':
@@ -289,18 +289,18 @@ function damageCamp(s: MatchState, camp: Camp, amount: number, side: Side): void
     if (--camp.creeps > 0) camp.hp = def.hp;
   }
   if (camp.creeps === 0 && died > 0) camp.respawnAt = s.mapTick + def.respawn;
-  awardXp(s, heroesOn(s, camp.cell, side), 0, def.xp * died);
+  awardXp(s, heroesOn(s, camp.cell, side), 0, def.xp * died, 'camp');
 }
 
-export function damageStructure(s: MatchState, index: number, amount: number): void {
+export function damageStructure(s: MatchState, index: number, amount: number, by: StructureHit = 'minion'): void {
   const st = s.structures[index]!;
   if (st.hp <= 0) return;
   const dealt = Math.min(st.hp, s.mapTick < st.guardedUntil ? idiv(amount, 2) : amount);
   st.hp -= dealt;
-  s.events.push({ type: 'structure', index, amount: dealt });
+  s.events.push({ type: 'structure', index, amount: dealt, by });
   if (st.hp > 0) return;
   s.events.push({ type: 'fall', index });
-  awardXp(s, s.heroes.filter((h) => h.side !== st.side), XP_TOWER, 0);
+  awardXp(s, s.heroes.filter((h) => h.side !== st.side), XP_TOWER, 0, 'tower');
   if (st.kind === 'core') {
     s.phase = 'over';
     s.winner = foe(st.side);
@@ -331,8 +331,9 @@ function skirmish(s: MatchState): number[] {
   const kills = new Map<number, number>();
   const kill1 = (cell: number, side: Side, n: number) => kills.set(cell * 2 + side, (kills.get(cell * 2 + side) ?? 0) + n);
   const campDamage: [number, number][] = s.camps.map(() => [0, 0]);
+  /** Keyed by structure index * 2, plus 1 for a hero's siege. */
   const structureHits = new Map<number, number>();
-  const hitStructure = (i: number, n: number) => structureHits.set(i, (structureHits.get(i) ?? 0) + n);
+  const hitStructure = (i: number, n: number, hero = false) => structureHits.set(i * 2 + (hero ? 1 : 0), (structureHits.get(i * 2 + (hero ? 1 : 0)) ?? 0) + n);
   const heroHits: { h: Hero; amount: number; by: 'minion' | 'tower' | 'creep' }[] = [];
   const held = s.minions.map(() => 0);
 
@@ -347,7 +348,7 @@ function skirmish(s: MatchState): number[] {
       kill1(h.cell, enemy, clear);
       if (aura(s, h, 'carve')) addCharge(s, h, Math.min(clear, at(h.cell, enemy)));
     } else if (camp >= 0) campDamage[camp]![h.side] += mitigate(stats(h).dmg * clear, campDef(s.camps[camp]!.kind).res);
-    if (si >= 0 && st.siege > 0 && s.structures[si]!.side === enemy && at(h.cell, enemy) === 0) hitStructure(si, st.siege);
+    if (si >= 0 && st.siege > 0 && s.structures[si]!.side === enemy && at(h.cell, enemy) === 0) hitStructure(si, st.siege, true);
   }
 
   s.minions.forEach((m, i) => {
@@ -394,8 +395,8 @@ function skirmish(s: MatchState): number[] {
     const first: Side = (s.mapTick & 1) as Side;
     for (const side of [first, foe(first)]) if (campDamage[i]![side] > 0) damageCamp(s, c, campDamage[i]![side], side);
   });
-  for (const [i, n] of [...structureHits].sort((a, b) => a[0] - b[0])) {
-    damageStructure(s, i, n);
+  for (const [key, n] of [...structureHits].sort((a, b) => a[0] - b[0])) {
+    damageStructure(s, key >> 1, n, key & 1 ? 'hero' : 'minion');
     if (s.phase === 'over') return held;
   }
   for (const { h, amount, by } of heroHits) {

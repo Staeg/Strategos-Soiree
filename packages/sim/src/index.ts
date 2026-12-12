@@ -8,3 +8,4 @@ export * from './sim.ts';
 export * from './ai.ts';
 export * from './reach.ts';
 export * from './match.ts';
+export * from './strategist.ts';

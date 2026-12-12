@@ -263,6 +263,9 @@ export type Command =
   /** `discard` lists hand indices to drop first if more than CARDS_KEPT stay unplayed. */
   | { type: 'commit'; side: Side; discard: number[] };
 
+/** What wore a structure down: a wave, a hero standing on it, a map ability or a card. */
+export type StructureHit = 'minion' | 'hero' | 'ability' | 'card';
+
 export type Fizzle = 'source' | 'target' | 'reach' | 'evaded' | 'engaged' | 'cancelled' | 'none';
 
 export type GameEvent =
@@ -276,7 +279,7 @@ export type GameEvent =
   | { type: 'march'; lane: LaneId; pos: number; side: Side; n: number }
   | { type: 'hurt'; uid: number; amount: number; by: 'minion' | 'tower' | 'creep' | 'card' | 'hero' }
   | { type: 'heal'; uid: number; amount: number }
-  | { type: 'structure'; index: number; amount: number }
+  | { type: 'structure'; index: number; amount: number; by: StructureHit }
   | { type: 'fall'; index: number }
   | { type: 'death'; uid: number }
   | { type: 'respawn'; uid: number }

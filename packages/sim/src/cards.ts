@@ -148,7 +148,7 @@ function applyOp(s: MatchState, p: Play, a: Aimed, op: CardOp): void {
       return;
     case 'strike':
     case 'shell': {
-      if (a.structure) return damageStructure(s, s.structures.indexOf(a.structure), op.amount);
+      if (a.structure) return damageStructure(s, s.structures.indexOf(a.structure), op.amount, 'card');
       const t = a.target!;
       if (!alive(t)) return;
       const amount = mitigate(op.amount, stats(t).res + t.fx.res);
