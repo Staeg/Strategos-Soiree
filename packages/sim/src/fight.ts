@@ -99,6 +99,7 @@ function arm(s: MatchState, h: Hero, e: Engagement, { op, target }: { op: ArmedO
       return;
     case 'fade':
       fx.fadeAt = op.tick;
+      if (op.rejoin) fx.armed.push({ op: { op: 'join', reach: op.rejoin }, target: -1 });
       return;
     case 'firstHit':
       fx.firstHitPct = Math.max(fx.firstHitPct, op.pct);
@@ -109,9 +110,7 @@ function arm(s: MatchState, h: Hero, e: Engagement, { op, target }: { op: ArmedO
     case 'seal':
       if (!inFight) return;
       t!.fx.waxed = true;
-      t!.fx.slowPct = Math.max(t!.fx.slowPct, op.pct);
-      t!.fx.slowUntil = Math.max(t!.fx.slowUntil, op.ticks);
-      t!.fx.nextTurn = interval(s, t!);
+      t!.fx.nextTurn += op.turns * (interval(s, t!) - s.fightTick);
       return;
     case 'taunt':
       for (const v of living(s, e, foe(h.side))) [v.fx.focus, v.fx.focusUntil] = [h.uid, op.ticks];
@@ -240,7 +239,7 @@ function turn(s: MatchState, h: Hero, e: Engagement): void {
     s.events.push({ type: 'act', uid: h.uid, kind, hits: friend ? [damage(s, friend, power(s, h))] : [] });
     return aftermath(s, e);
   }
-  if (fx.opening || e.blaze || fx.turns % def.fight.every === 0) {
+  if (fx.opening || e.blaze === h.uid || fx.turns % def.fight.every === 0) {
     fx.opening = false;
     if (fx.muted > 0) fx.muted--;
     else {

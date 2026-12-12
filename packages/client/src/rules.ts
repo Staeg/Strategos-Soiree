@@ -62,7 +62,8 @@ function opRules(op: CardOp, who: string, Who: string, owner: HeroId | undefined
         ? 'Only the two of them fight, and nobody may join.'
         : 'Every hero on either cell is pulled in.';
       return `${who} starts a fight with ${range} (an aggressive target counts as a cell closer). ${crowd} `
-        + `It is fought on ${op.pull ? `${who}'s own cell` : "the enemy's cell"} and lasts ${op.length} fight ticks.`;
+        + `It is fought on ${op.pull ? `${who}'s own cell` : "the enemy's cell"} and lasts ${op.length} fight ticks.`
+        + (op.blaze ? ` Every turn ${who} takes in it is ${owner ? heroDef(owner).fight.name : 'its fight ability'}.` : '');
     }
     case 'join':
       return `${who} enters the next allied fight within ${cells(op.reach)} this phase (1 less reach while aggressive).`;
@@ -83,7 +84,7 @@ function opRules(op: CardOp, who: string, Who: string, owner: HeroId | undefined
     case 'quick':
       return `${next}, ${who}'s first turn comes on the very first fight tick.`;
     case 'fade':
-      return `${who} walks out of the next fight this phase after fight tick ${op.tick}, to the nearest jungle cell.`;
+      return `${who} walks out of the next fight this phase after fight tick ${op.tick}, to the nearest jungle cell${op.rejoin ? `, and then joins the next allied fight within ${cells(op.rejoin)} this phase` : ''}.`;
     case 'firstHit':
       return `${who}'s first attack ${next} deals ${op.pct}% DMG.`;
     case 'opening':
@@ -111,7 +112,7 @@ function opRules(op: CardOp, who: string, Who: string, owner: HeroId | undefined
     case 'charge':
       return `${who} gains ${op.n} ${(owner && CHARGE_NAME[owner]) ?? 'charges'}, up to ${op.max}.`;
     case 'seal':
-      return `${next}, the target can be neither healed nor shielded, and loses ${op.pct}% of its SPD for ${ticks(op.ticks)}.`;
+      return `${next}, the target loses its first ${op.turns === 1 ? 'turn' : `${op.turns} turns`}, and can be neither healed nor shielded.`;
     case 'taunt':
       return `${next}, every enemy there attacks ${who} for ${ticks(op.ticks)}.`;
     case 'charm':
@@ -134,7 +135,7 @@ function opRules(op: CardOp, who: string, Who: string, owner: HeroId | undefined
     case 'shadowStep':
       return `${who} steps into the cell the Long Shadow covers: one lane cell further along ${who}'s lane, towards the enemy core. Fizzles if ${who} is not standing on a lane, or the lane ends there.`;
     case 'nightfall':
-      return 'until the next fight phase, the enemy sees only the cells its own heroes, minions and structures stand on: no wards, no tower sight.';
+      return 'until the next fight phase is over, the enemy sees only the cells its own heroes, minions and structures stand on: no wards, no tower sight.';
     case 'cancel':
       return "cancels the opponent's costliest card with a later initiative this phase; between equal costs, the later one.";
     case 'unwrite':

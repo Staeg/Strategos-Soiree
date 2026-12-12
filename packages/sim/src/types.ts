@@ -208,8 +208,8 @@ export interface Engagement {
   length: number;
   /** Nobody may join. */
   sealed: boolean;
-  /** Every turn in it is a fight ability. */
-  blaze: boolean;
+  /** The hero whose every turn in it is its fight ability (High Noon), or -1. */
+  blaze: number;
   /** Joined its clash: fighting or fought. */
   started: boolean;
   over: boolean;

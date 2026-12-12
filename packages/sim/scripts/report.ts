@@ -14,7 +14,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CARDS, cardDef, heroDef, type CardId, type HeroId } from '../src/index.ts';
+import { CARDS, ROLES, cardDef, heroDef, type CardId, type HeroId } from '../src/index.ts';
 import type { GameRecord } from './chronicle.ts';
 
 const labels = process.argv.slice(2);
@@ -90,6 +90,26 @@ const heroRows = ids.map((id) => {
   };
 });
 for (const r of heroRows.sort((a, b) => heroDef(a.id).role.localeCompare(heroDef(b.id).role) || b.win - a.win)) say(r.row);
+
+// ---- team fit ------------------------------------------------------------------
+say();
+say('## Team fit');
+say();
+say("How the row hero plays beside the column hero: its fight damage per fight / its deaths per match, in the matches they are teammates. Win rates cannot show synergy here: with one hero of each pair per side, a pair's win rate is exactly the sum of its heroes' edges. How a hero's own numbers move with its partner can.");
+say();
+const order = ids.slice().sort((a, b) => ROLES.indexOf(heroDef(a).role) - ROLES.indexOf(heroDef(b).role));
+say(`| | ${order.map((id) => heroDef(id).name.replace(/^The /, '').split(' ')[0]).join(' | ')} |`);
+say(`|---|${order.map(() => '---').join('|')}|`);
+for (const a of order) {
+  const cells = order.map((b) => {
+    if (a === b || heroDef(a).role === heroDef(b).role) return '';
+    const lines = records.flatMap((r) => (r.teams.some((t) => t.includes(a) && t.includes(b)) ? r.heroes.filter((h) => h.id === a) : []));
+    if (!lines.length) return '-';
+    const fights = lines.reduce((t, h) => t + h.fights, 0);
+    return `${f(lines.reduce((t, h) => t + h.fightDamage, 0) / Math.max(1, fights))}/${f(mean(lines.map((h) => h.deaths)), 1)}`;
+  });
+  say(`| ${heroDef(a).name} | ${cells.join(' | ')} |`);
+}
 
 // ---- cards -------------------------------------------------------------------
 say();

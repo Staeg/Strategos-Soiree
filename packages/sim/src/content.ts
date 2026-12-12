@@ -163,8 +163,8 @@ export type MapOp =
   | { op: 'shadow'; permille: number }
   /** Aura: the enemy sees this hero only while sharing its cell with one of their heroes or structures. */
   | { op: 'dusk' }
-  /** Aura: each enemy minion the hero kills is a charge; every `per` charges grant `grow`. */
-  | { op: 'carve'; per: number; grow: Partial<Stats> };
+  /** Aura: each enemy minion the hero kills is a charge; every `per` charges grant `grow`, and every `spdPer` +1 SPD. */
+  | { op: 'carve'; per: number; grow: Partial<Stats>; spdPer: number };
 
 /** Who a fight op lands on. `target` is the focus if set, else a random enemy. */
 export type Pick = 'target' | 'weakest' | 'fastest';
@@ -235,15 +235,16 @@ export type ArmedOp =
   /** The hero's first turn comes on the first fight tick. */
   | { op: 'quick' }
   /** The hero leaves the engagement after fight tick `tick`, for the nearest jungle cell. */
-  | { op: 'fade'; tick: number }
+  /** With `rejoin`, the hero then joins the next allied engagement within that reach this phase. */
+  | { op: 'fade'; tick: number; rejoin?: number }
   /** The hero's first attack deals pct% DMG. */
   | { op: 'firstHit'; pct: number }
   /** The hero's first turn is its fight ability. */
   | { op: 'opening' }
   /** Up to `n` allied minions on or next to the hero fight beside it. */
   | { op: 'procession'; n: number }
-  /** The card's target can be neither healed nor shielded this fight, and loses pct% SPD for the first `ticks` ticks. */
-  | { op: 'seal'; pct: number; ticks: number }
+  /** The card's target can be neither healed nor shielded this fight, and loses its first `turns` turns. */
+  | { op: 'seal'; turns: number }
   /** Every enemy in the engagement attacks the hero for the first `ticks` ticks. */
   | { op: 'taunt'; ticks: number }
   /** The card's target, or the enemy with the most DMG in the engagement, attacks its own allies for the first `ticks` ticks. */
@@ -254,7 +255,7 @@ export type CardOp =
   /**
    * `below`: only targets a hero under that HP%. `duel`: only the two heroes,
    * and nobody may join. `pull`: fought on the source's cell. `blaze`: every
-   * turn in it is a fight ability.
+   * turn the source takes in it is its fight ability.
    */
   | { op: 'engage'; reach: number; length: number; below?: number; duel?: boolean; pull?: boolean; blaze?: boolean }
   /** Engage cards with a later initiative cannot target the hero (`reach`: an ally that far away instead, who is also never pulled in). */
@@ -368,28 +369,28 @@ export const CARDS = {
   sprint: card('Sprint', 0, M, 0, [], 'cell', [{ op: 'move', reach: 1 }], 'Target hero moves 1 cell.'),
   roam: card('Roam', 1, M, 0, [], 'cell', [{ op: 'move', reach: 3 }], 'Target hero moves up to 3 cells.'),
   skirmish: card('Skirmish', 3, P, 5, ['Engage'], 'enemy', [{ op: 'engage', reach: 1, length: 50 }], 'Target hero engages an enemy hero within 1.'),
-  reinforce: card('Reinforce', 2, P, 4, ['Join'], 'none', [{ op: 'join', reach: 2 }], 'Target hero joins a nearby fight.'),
+  reinforce: card('Reinforce', 1, P, 4, ['Join'], 'none', [{ op: 'join', reach: 2 }], 'Target hero joins a nearby fight.'),
   fallBack: card('Fall Back', 1, P, 2, [], 'none', [{ op: 'evade' }], 'Later engages cannot target the target hero.'),
-  pressTheAttack: card('Press the Attack', 1, P, 4, ['Tactic'], 'none', [{ op: 'empower', who: 'engagement', dmgPct: 20, ticks: 15 }], "In target hero's next fight, allies there +20% DMG for 15 ticks."),
+  pressTheAttack: card('Press the Attack', 1, P, 4, ['Tactic'], 'none', [{ op: 'empower', who: 'engagement', dmgPct: 30 }], "In target hero's next fight, allies there +30% DMG."),
   secondWind: card('Second Wind', 2, PS, 8, [], 'none', [{ op: 'heal', pct: 25 }], 'Target hero heals 25%.'),
   holdTheLine: card('Hold the Line', 2, S, 0, [], 'tower', [{ op: 'guardTower' }], 'Target allied tower takes half damage until the next fight phase.'),
 
   // The Tallow Duchess
   snuff: card('Snuff', 3, P, 5, ['Engage', B], 'enemy', [{ op: 'engage', reach: 1, length: 30 }, { op: 'opening' }], 'Engage (1, 30); her first turn is a Gutter.'),
-  waxSeal: card('Wax Seal', 1, P, 3, ['Tactic', B], 'enemy', [{ op: 'seal', pct: 30, ticks: 20 }], "In the Duchess's next fight the target cannot be healed or shielded, and is slowed 30% for 20 ticks."),
+  waxSeal: card('Wax Seal', 1, P, 3, ['Tactic', B], 'enemy', [{ op: 'seal', turns: 2 }], "In the Duchess's next fight the target loses its first 2 turns and cannot be healed or shielded."),
   rekindle: card('Rekindle', 1, PS, 1, [B], 'none', [{ op: 'heal', pct: 20 }, { op: 'refresh' }], 'The Duchess heals 20%, and Last Light is ready again.'),
 
   // Gnomon
-  highNoon: card('High Noon', 2, P, 5, ['Engage', B], 'enemy', [{ op: 'engage', reach: 1, length: 40, duel: true, blaze: true }], 'Gnomon duels (1, 40) the target alone; every turn in it is a fight ability.'),
-  hourHand: card('Hour Hand', 1, P, 0, [B], 'none', [{ op: 'hasten', by: 2 }], 'Your other cards this phase resolve 2 initiatives earlier.'),
+  highNoon: card('High Noon', 3, P, 5, ['Engage', B], 'enemy', [{ op: 'engage', reach: 1, length: 40, blaze: true }], 'Engage (1, 40); every turn Gnomon takes in it is an Eclipse Cut.'),
+  hourHand: card('Hour Hand', 1, P, 0, [B], 'none', [{ op: 'hasten', by: 2 }, { op: 'quick' }], "Your other cards this phase resolve 2 initiatives earlier; Gnomon's first turn in his next fight comes on tick 1."),
   stoppedClock: card('Stopped Clock', 2, P, 3, [B], 'enemy', [{ op: 'stall', turns: 2, reach: 3 }], 'An enemy within 3 loses its first 2 turns in its next fight.'),
   rewind: card('Rewind', 3, P, 9, [B, 'Ultimate'], 'ally', [{ op: 'rewind', ally: true }], 'Gnomon and an ally go back to their HP and place at the start of the phase, even from death.'),
 
   // Vespertine
-  outOfTheDark: card('Out of the Dark', 2, P, 2, ['Engage', B], 'enemy', [{ op: 'engage', reach: 1, length: 25 }], 'Engage (1, 25).'),
+  outOfTheDark: card('Out of the Dark', 3, P, 2, ['Engage', B], 'enemy', [{ op: 'engage', reach: 1, length: 25 }], 'Engage (1, 25).'),
   moonpath: card('Moonpath', 0, M, 0, [B], 'cell', [{ op: 'move', reach: 3 }], 'Vespertine moves up to 3 cells, for nothing.'),
-  fade: card('Fade', 1, P, 4, ['Tactic', B], 'none', [{ op: 'fade', tick: 10 }, { op: 'evade' }], 'Vespertine leaves the next fight after tick 10; later engages cannot target her.'),
-  nightfall: card('Nightfall', 3, S, 0, [B, 'Ultimate'], 'none', [{ op: 'nightfall' }], 'Until the next fight phase the enemy sees only where it stands.'),
+  fade: card('Fade', 1, P, 4, ['Tactic', B], 'none', [{ op: 'fade', tick: 10, rejoin: 3 }, { op: 'evade' }], 'Vespertine leaves the next fight after tick 10 and joins the next allied fight within 3; later engages cannot target her.'),
+  nightfall: card('Nightfall', 3, S, 0, [B, 'Ultimate'], 'none', [{ op: 'nightfall' }], 'Until the next fight phase is over, the enemy sees only where it stands.'),
 
   // Carrion Abacus
   circling: card('Circling', 1, P, 7, ['Engage', B], 'enemy', [{ op: 'engage', reach: 3, length: 30, below: 50 }], 'Engage (3, 30) a hero under 50% HP.'),
@@ -404,14 +405,14 @@ export const CARDS = {
 
   // Lacuna
   elision: card('Elision', 1, MP, 1, [B], 'cell', [{ op: 'move', reach: 3 }], 'Lacuna moves up to 3 cells, in motion or between fights.'),
-  unwrite: card('Unwrite', 2, P, 3, [B], 'enemy', [{ op: 'erase', reach: 3, charge: 20 }], "An enemy within 3 has its ultimate erased: back to a full cooldown."),
+  unwrite: card('Unwrite', 2, P, 3, [B], 'enemy', [{ op: 'strike', amount: 0, pct: 100, reach: 3 }, { op: 'erase', reach: 3, charge: 20 }], "100% of Lacuna's DMG to an enemy within 3, and its ultimate is erased: back to a full cooldown."),
   silenceBetween: card('Silence Between', 0, PS, 9, [B], 'none', [{ op: 'squeeze' }], 'The opponent keeps one card fewer.'),
   lacuna: card('Lacuna', 2, P, 0, [B, 'Ultimate'], 'none', [{ op: 'cancel' }], "Cancel the opponent's costliest later card."),
 
   // Saint Halyard
   rescueLine: card('Rescue Line', 1, P, 2, [B], 'ally', [{ op: 'rescue', reach: 3 }], 'An ally within 3 comes to her cell, out of reach of later engages.'),
   foghorn: card('Foghorn', 2, P, 5, ['Engage', B], 'enemy', [{ op: 'engage', reach: 2, length: 35 }, { op: 'taunt', ticks: 15 }], 'Engage (2, 35); every enemy there attacks Halyard for 15 ticks.'),
-  keepersOath: card("Keeper's Oath", 1, P, 4, ['Join', B], 'none', [{ op: 'join', reach: 2 }, { op: 'empower', who: 'engagement', res: 20 }], 'Join (2); allies there +20 RES.'),
+  keepersOath: card("Keeper's Oath", 1, P, 4, ['Join', B], 'none', [{ op: 'join', reach: 3 }, { op: 'empower', who: 'engagement', res: 30 }], 'Join (3); allies there +30 RES.'),
   beacon: card('Beacon', 2, M, 0, [B, 'Ultimate'], 'ally', [{ op: 'beacon' }], 'An allied hero anywhere arrives on her cell.'),
 
   // Vintner Ghast
@@ -420,14 +421,14 @@ export const CARDS = {
   vintage: card('Vintage', 2, S, 0, [B], 'none', [{ op: 'rally', where: 'cell' }], "Next map phase, allied minions on Vintner Ghast's cell strike twice as often."),
 
   // Scrimshander
-  killLine: card('Kill Line', 4, P, 8, ['Engage', B], 'enemy', [{ op: 'engage', reach: 1, length: 40 }], 'Engage (1, 40).'),
-  boneNeedle: card('Bone Needle', 1, P, 2, ['Tactic', B], 'none', [{ op: 'firstHit', pct: 200 }], "Scrimshander's first attack in the next fight deals 200% DMG."),
+  killLine: card('Kill Line', 4, P, 8, ['Engage', B], 'enemy', [{ op: 'engage', reach: 1, length: 30, below: 60 }], 'Engage (1, 30) a hero under 60% HP: the last word.'),
+  boneNeedle: card('Bone Needle', 1, P, 2, ['Tactic', B], 'none', [{ op: 'firstHit', pct: 300 }, { op: 'quick' }], "Scrimshander's first attack in the next fight comes on tick 1 and deals 300% DMG."),
   etch: card('Etch', 1, S, 0, [B], 'none', [{ op: 'etch', mult: 2 }], 'Next map phase, every minion Scrimshander kills is two Scrimshaw.'),
 
   // Brass Reliquary
   rangingShot: card('Ranging Shot', 2, P, 4, [B], 'enemy', [{ op: 'strike', amount: 0, pct: 150, reach: 3 }], "150% of the Reliquary's DMG to an enemy within 3, without a fight."),
   tampPowder: card('Tamp Powder', 2, S, 0, [B], 'none', [{ op: 'cadence', every: 3 }], 'Next map phase, Bombard fires every 3 ticks.'),
-  brace: card('Brace', 1, P, 3, ['Tactic', B], 'none', [{ op: 'empower', who: 'source', res: 40, spd: 4 }], "In Brass Reliquary's next fight, the Reliquary gets +40 RES, +4 SPD."),
+  brace: card('Brace', 1, P, 3, ['Tactic', B], 'none', [{ op: 'empower', who: 'source', dmgPct: 30, res: 50, spd: 3 }, { op: 'quick' }], "In Brass Reliquary's next fight, the Reliquary gets +30% DMG, +50 RES and +3 SPD, and fires first on tick 1."),
   relicShell: card('Relic Shell', 4, P, 9, [B, 'Ultimate'], 'siege', [{ op: 'shell', amount: 600, reach: 4 }], '600 damage to an enemy hero or structure within 4.'),
 } as const satisfies Record<string, CardDef>;
 
@@ -463,15 +464,15 @@ export const HEROES = {
     name: 'Vespertine', role: 'jungle',
     stats: { hp: 700, dmg: 165, res: 5, spd: 17 },
     map: { name: 'Dusk', text: 'Seen only on the same cell as an enemy hero or structure.', every: 0, op: { op: 'dusk' } },
-    fight: { name: 'Puncture', text: '180% DMG to the weakest enemy; a kill grants another turn.', every: 2, op: { op: 'strike', pct: 180, pick: 'weakest', again: true } },
+    fight: { name: 'Puncture', text: '160% DMG to the weakest enemy; a kill grants another turn.', every: 2, op: { op: 'strike', pct: 160, pick: 'weakest', again: true } },
     ult: { kind: 'card', name: 'Nightfall', text: 'A card: the enemy sees only where it stands until the next fight phase.', cooldown: 4, card: 'nightfall' },
     cards: ['outOfTheDark', 'moonpath', 'fade'],
   },
   carrionAbacus: {
     name: 'Carrion Abacus', role: 'jungle',
-    stats: { hp: 850, dmg: 140, res: 10, spd: 14 },
+    stats: { hp: 900, dmg: 140, res: 20, spd: 14 },
     map: { name: 'Glean', text: 'Aggressive: kills an enemy minion next to him and takes its XP.', every: 4, op: { op: 'glean', n: 1, store: 0 } },
-    fight: { name: 'Reckon', text: "Every hit an ally lands in his fight is a Bead (max 10). Reckon: DMG +20% per Bead to the weakest enemy, spending them all.", every: 3, op: { op: 'strike', pct: 100, pick: 'weakest', perCharge: 20, spend: 10, ledger: 10 } },
+    fight: { name: 'Reckon', text: "Every hit an ally lands in his fight is a Bead (max 10). Reckon: 130% DMG +20% per Bead to the weakest enemy, spending them all.", every: 3, op: { op: 'strike', pct: 130, pick: 'weakest', perCharge: 20, spend: 10, ledger: 10 } },
     ult: { kind: 'trigger', name: 'Final Count', text: 'A hero dies within 2: +5 Beads and his next turn is a Reckon.', cooldown: 2, when: { on: 'death', range: 2 }, op: { op: 'tally', n: 5 } },
     cards: ['circling', 'updraught', 'sumOfDebts'],
   },
@@ -487,7 +488,7 @@ export const HEROES = {
     name: 'Lacuna', role: 'mid',
     stats: { hp: 700, dmg: 130, res: 20, spd: 9 },
     map: { name: 'Erase', text: 'Kills 2 enemy minions on its cell and stores them as Void (max 12).', every: 10, op: { op: 'cull', n: 2, store: 12 } },
-    fight: { name: 'Unmake', text: "2 Void per enemy in the fight: Lacuna takes the target's fight ability and uses it at once; the target loses its next one.", every: 3, op: { op: 'unmake', cost: 2, steal: true } },
+    fight: { name: 'Unmake', text: "1 Void per enemy in the fight: Lacuna takes the target's fight ability and uses it at once; the target loses its next one.", every: 3, op: { op: 'unmake', cost: 1, steal: true } },
     ult: { kind: 'card', name: 'Lacuna', text: "A card: cancel the opponent's costliest later card.", cooldown: 4, card: 'lacuna' },
     cards: ['elision', 'unwrite', 'silenceBetween'],
   },
@@ -510,15 +511,15 @@ export const HEROES = {
   scrimshander: {
     name: 'Scrimshander', role: 'carry',
     stats: { hp: 800, dmg: 90, res: 15, spd: 10 },
-    map: { name: 'Carve', text: 'Every enemy minion she kills is Scrimshaw; each 10 is +4 DMG and +1 SPD.', every: 0, op: { op: 'carve', per: 10, grow: { dmg: 4, spd: 1 } } },
+    map: { name: 'Carve', text: 'Every enemy minion she kills is Scrimshaw; each 10 is +4 DMG, each 20 is +1 SPD.', every: 0, op: { op: 'carve', per: 10, grow: { dmg: 4 }, spdPer: 20 } },
     fight: { name: 'Relief', text: 'An attack that ignores RES.', every: 2, op: { op: 'strike', pct: 100, pick: 'target', pierce: true } },
     ult: { kind: 'ascension', name: 'Masterwork', text: 'At 100 Scrimshaw her attacks hit every enemy, for good.', charge: 100, sweep: true },
     cards: ['killLine', 'boneNeedle', 'etch'],
   },
   brassReliquary: {
     name: 'Brass Reliquary', role: 'carry',
-    stats: { hp: 850, dmg: 135, res: 15, spd: 7 },
-    map: { name: 'Bombard', text: '100 damage to the nearest enemy structure within 2.', every: 5, op: { op: 'bombard', amount: 100, reach: 2 } },
+    stats: { hp: 850, dmg: 135, res: 20, spd: 7 },
+    map: { name: 'Bombard', text: '80 damage to the nearest enemy structure within 2.', every: 5, op: { op: 'bombard', amount: 80, reach: 2 } },
     fight: { name: 'Grapeshot', text: 'Every turn: 60% DMG to every enemy.', every: 1, op: { op: 'cleave', pct: 60 } },
     ult: { kind: 'card', name: 'Relic Shell', text: 'A card: 600 damage to an enemy hero or structure within 4.', cooldown: 4, card: 'relicShell' },
     cards: ['rangingShot', 'tampPowder', 'brace'],

@@ -111,3 +111,42 @@ alone), and prices only mana that would have carried over.
 structure lead barely does (47%, 63%). Fights kill in 51% of phases. Hero
 win rates 39-61%; with 64 matches one rate has a standard error of about 6
 points, so only big gaps mean anything at this sample size.
+
+## Checkpoint 2: iterations 3 to 6 (labels `v3` to `v6`, 128 matches from `v4`)
+
+From `v4` on every run is 128 matches (64 line-ups, both sides), so a hero's
+win rate has a standard error of about 4.4 points.
+
+What changed, and why (read from the chronicles, not only the tables):
+
+- **Scrimshander vs Brass Reliquary** was the one lopsided pair (31/69 in
+  `v3`). The Reliquary's Bombard + Tamp Powder razed towers while
+  Scrimshander farmed. Bombard now 80 every 5 ticks; Tamp Powder costs 2 and
+  fires every 3; Carve's SPD comes every 20 Scrimshaw, not 10 (she outran
+  every fight by the late game); Bone Needle 300%. Result: 54/46 in `v6`.
+- **Kill Line** went 106-1 then 196-5 even at cost 4: Scrimshander plays it at
+  initiative 8 on whoever the earlier fights left wounded. Length 40 -> 30.
+  Still the strongest card per play; addressed in iteration 7.
+- **Out of the Dark** cost 2 -> 3 and Puncture 180% -> 160%: Vespertine at
+  59% killed 4.8 a match and died 0.6.
+- **Gnomon's High Noon** is no longer a duel (allies may join, so he is a
+  front-liner for a team rather than a lonely gambler) and costs 3. **Hour
+  Hand** also gives Gnomon the first turn.
+- **Carrion Abacus** (39-45%) HP 900, RES 20, Reckon 130% base: he still needs
+  allies' hits, but no longer folds when he arrives first.
+- **Halyard's Keeper's Oath** joins from 3 and gives +30 RES; **Fade** rejoins
+  the next allied fight within 3 (hit, slip out, hit again); **Wax Seal**
+  takes the target's first turn instead of a slow nobody noticed; **Reinforce**
+  costs 1; **Press the Attack** lasts the whole fight; **Nightfall** now covers
+  the fight phase after it (it used to end exactly when it would matter);
+  **Brace** adds +30% DMG; **Unwrite** also strikes for 100%.
+
+`v6` (128): all ten heroes 45-55%. Mean match 555 ticks, 52% of fight phases
+kill nobody (74% at baseline), first blood's side wins 59%, the side ahead on
+XP at t400 wins 63%, on structures 60%. XP: minions 51%, camps 30%, kills 16%.
+
+Caveat for the card table: *Worth* is the planner's own estimate of a card's
+gain over passing. For strategy cards it is noisy and for Nightfall it is
+blind (rollouts see everything, so hiding has no value to them). For engage
+cards, K-D and margin per fight are the better evidence: Foghorn's worth is
+-270 yet its fights go 179-58.

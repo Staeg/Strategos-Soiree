@@ -212,7 +212,8 @@ function applyOp(s: MatchState, p: Play, a: Aimed, op: CardOp): void {
       src.cell = a.cell;
       return;
     case 'nightfall':
-      s.sides[foe(src.side)].blindUntil = until;
+      // Map ticks stand still through a fight phase: one past `until` keeps the next one dark too.
+      s.sides[foe(src.side)].blindUntil = until + 1;
       return;
     case 'cancel': {
       const now = initiativeOf(p);
@@ -272,7 +273,7 @@ function form(s: MatchState, engages: Aimed[]): void {
     const members = [...new Set(parts.flatMap((a) => a.members))].filter((uid) => alive(s.heroes[uid]!));
     const length = parts.reduce((t, a) => t + a.length, 0);
     const sealed = parts.length === 1 && lead.duel;
-    const blaze = parts.some((a) => a.blaze);
+    const blaze = parts.find((a) => a.blaze)?.source.uid ?? -1;
     const touching = s.engagements.filter((e) => !e.over && !e.started && e.members.some((uid) => members.includes(uid)));
     const into: Engagement = touching[0] ?? { id: s.engagements.length, cell: lead.cell, members: [], squads: [], length: 0, sealed, blaze, started: false, over: false };
     if (!touching.length) s.engagements.push(into);
