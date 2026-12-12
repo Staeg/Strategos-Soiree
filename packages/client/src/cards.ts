@@ -9,7 +9,7 @@ import { centred, clip, glyphs, GLYPH_W, LINE_H, wrap } from './ui.ts';
 const ICON: Record<CardOp['op'], string> = {
   engage: 'engage', join: 'join', shield: 'guard', guardTower: 'guard', evade: 'evade', fade: 'evade', shadowStep: 'evade',
   strike: 'strike', shell: 'strike', heal: 'heal', rewind: 'heal', nightfall: 'reveal',
-  empower: 'tactic', focus: 'tactic', slow: 'tactic', expose: 'tactic', quick: 'tactic', firstHit: 'tactic', opening: 'tactic',
+  empower: 'tactic', focus: 'tactic', slow: 'tactic', expose: 'tactic', quick: 'tactic', firstHit: 'tactic', opening: 'tactic', beads: 'tactic',
   procession: 'tactic', charge: 'tactic', cancel: 'tactic', unwrite: 'tactic', squeeze: 'tactic', rally: 'tactic', clear: 'tactic', cadence: 'tactic',
   seal: 'tactic', taunt: 'guard', charm: 'tactic', refresh: 'heal', hasten: 'tactic', stall: 'tactic', rescue: 'evade', erase: 'tactic', etch: 'tactic',
   move: 'move', beacon: 'move',

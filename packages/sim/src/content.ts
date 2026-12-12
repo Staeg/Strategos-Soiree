@@ -242,6 +242,8 @@ export type ArmedOp =
   | { op: 'firstHit'; pct: number }
   /** The hero's first turn is its fight ability. */
   | { op: 'opening' }
+  /** The hero starts the fight with `n` charges (Beads), up to its cap. */
+  | { op: 'beads'; n: number }
   /** Up to `n` allied minions on or next to the hero fight beside it. */
   | { op: 'procession'; n: number }
   /** The card's target can be neither healed nor shielded this fight, and loses its first `turns` turns. */
@@ -396,7 +398,7 @@ export const CARDS = {
   // Carrion Abacus
   circling: card('Circling', 1, P, 7, ['Engage', B], 'enemy', [{ op: 'engage', reach: 3, length: 30, below: 50 }], 'Engage (3, 30) a hero under 50% HP.'),
   updraught: card('Updraught', 1, M, 0, [B], 'cell', [{ op: 'move', reach: 5 }], 'Carrion Abacus moves up to 5 cells.'),
-  sumOfDebts: card('Sum of Debts', 1, P, 4, ['Join', B], 'none', [{ op: 'join', reach: 3 }, { op: 'opening' }], "Carrion Abacus joins (3); his first turn there is a Reckon."),
+  sumOfDebts: card('Sum of Debts', 1, P, 4, ['Join', B], 'none', [{ op: 'join', reach: 3 }, { op: 'beads', n: 5 }, { op: 'opening' }], "Carrion Abacus joins (3) with 5 Beads already counted; his first turn there is a Reckon."),
 
   // Moth Tenor
   lure: card('Lure', 2, P, 6, ['Engage', B], 'enemy', [{ op: 'engage', reach: 2, length: 40, pull: true }, { op: 'charm', ticks: 12, who: 'target' }], "Engage (2, 40), fought on Moth Tenor's cell; the target attacks its own allies for 12 ticks."),

@@ -108,6 +108,11 @@ function arm(s: MatchState, h: Hero, e: Engagement, { op, target }: { op: ArmedO
     case 'opening':
       fx.opening = true;
       return;
+    case 'beads': {
+      const own = heroDef(h.id).fight.op;
+      addCharge(s, h, op.n, own.op === 'strike' && own.ledger ? own.ledger : Infinity);
+      return;
+    }
     case 'seal':
       if (!inFight) return;
       t!.fx.waxed = true;

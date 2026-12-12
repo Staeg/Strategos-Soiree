@@ -162,6 +162,9 @@ Card rules:
 - Cards that used to act "after all engagements" (Second Wind, Second Glass,
   Rewind) act at their own initiative.
 - **Bound**: hero cards fizzle if their hero is dead or at base.
+- **Fizzles**: a card whose hero has fallen or whose target is gone or hidden
+  when it resolves comes back to the hand with its mana (an ultimate does not
+  go on cooldown). A card that is cancelled, evaded or out of reach is spent.
 - Shields last to the end of the fight phase; every other fight bonus lasts
   one engagement. A hero acts every ceil(100 / SPD) fight ticks; its fight
   ability fires every Nth turn, other turns are basic attacks on its focus or

@@ -36,6 +36,12 @@ export function resolveNext(s: MatchState): void {
     if (typeof a !== 'string') {
       for (const op of cardDef(play.card).effect) applyOp(s, play, a, op);
       if (a.members.length) engages.push(a);
+    } else if (a === 'source' || a === 'target') {
+      // Nobody stopped it: its hero fell or its target is gone. The card and its mana come back.
+      const side = s.sides[play.side];
+      side.hand.push(play.card);
+      side.mana += cardDef(play.card).cost;
+      return;
     }
     retire(s, play);
   });
@@ -67,7 +73,7 @@ function aim(s: MatchState, p: Play, initiative: number, seen: boolean[]): Aimed
   let structure: Structure | null = null;
   if (p.target.kind === 'hero') {
     target = s.heroes[p.target.uid] ?? null;
-    if (!target || !alive(target)) return 'target';
+    if (!target || (!alive(target) && !rewind)) return 'target';
     const enemy = def.aim === 'enemy' || def.aim === 'siege';
     if (enemy && (target.side === p.side || !heroSeen(s, p.side, target, seen))) return 'target';
     if (def.aim === 'ally' && target.side !== p.side) return 'target';

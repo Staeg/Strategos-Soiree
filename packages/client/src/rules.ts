@@ -87,6 +87,8 @@ function opRules(op: CardOp, who: string, Who: string, owner: HeroId | undefined
       return `${who} walks out of the next fight this phase ${op.onKill ? `right after its first kill, or at the latest after fight tick ${op.tick}` : `after fight tick ${op.tick}`}, to the nearest jungle cell${op.rejoin ? `, and then joins the next allied fight within ${cells(op.rejoin)} this phase` : ''}.`;
     case 'firstHit':
       return `${who}'s first attack ${next} deals ${op.pct}% DMG.`;
+    case 'beads':
+      return `${who} starts that fight with ${op.n} charges already counted.`;
     case 'opening':
       return `${who}'s first turn in that fight is ${owner ? heroDef(owner).fight.name : 'its fight ability'}.`;
     case 'procession':

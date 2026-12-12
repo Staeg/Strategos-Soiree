@@ -213,3 +213,21 @@ for strategy cards, which should not be used for balance.
 Next, when this resumes: Foghorn, Hold the Line and Nightfall read badly on
 *Worth* but well on fights; a rollout that respects fog would settle
 Nightfall. Reactive staples (Fall Back, Reinforce) are fine but rare.
+
+## Checkpoint 4: iterations 9 onward (labels `v9`...)
+
+- **`v9`: a fizzle that nobody caused costs nothing.** A card whose hero fell
+  earlier in the phase, or whose target is already dead or hidden, comes
+  back to the hand with its mana (an ultimate does not go on cooldown).
+  Cancelled, evaded and out-of-reach cards are still spent: those are the
+  opponent's play. In `v8` 53 Relic Shells (22% of them) and 69 Second Winds
+  were lost to their own hero dying at an earlier initiative, the most
+  feel-bad moment in the logs. Heroes 43-57%; matches 50 ticks longer.
+- **`v10`: Rewind reaches a fallen ally.** Its text always said "even from
+  death", but aiming at an ally who had died earlier in the phase fizzled
+  (30 of 305 plays). Fizzles 32 -> 0, chosen 36% -> 45%, Gnomon 49% -> 55%.
+  Vespertine 58% / Carrion Abacus 42% (the jungle pair always sums to 100).
+- **`v11`: Sum of Debts** joins with 5 Beads already counted, so its opening
+  Reckon lands at 230% on the weakest enemy: the scavenger arrives to collect.
+  In `v10` it went 108-71 and Abacus died 2.4 times a match, the most of any
+  hero, joining fights with an empty Ledger.

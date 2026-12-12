@@ -412,6 +412,20 @@ describe('fight phase rules', () => {
     expect(s.heroes[3]!.hp).toBeGreaterThan(100);
   });
 
+  it('gives back the card and its mana when its hero has fallen before it resolves', () => {
+    const s = plan();
+    at(s, {});
+    s.sides[0].hand = ['secondWind'];
+    const mana = s.sides[0].mana;
+    advance(s, [{ type: 'play', side: 0, handIndex: 0, source: 3, target: { kind: 'none' } }, ...[0, 1].map((side) => ({ type: 'commit' as const, side: side as 0 | 1, discard: [] }))]);
+    kill(s, s.heroes[3]!, []);
+    advance(s, []);
+    const card = s.events.find((e) => e.type === 'card');
+    expect(card && card.type === 'card' && card.fizzle).toBe('source');
+    expect(s.sides[0].hand).toEqual(['secondWind']);
+    expect(s.sides[0].mana).toBe(mana);
+  });
+
   it("cancels the opponent's costliest later card with Lacuna", () => {
     const s = plan();
     at(s, { 0: mid, 7: mid });
