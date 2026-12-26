@@ -53,8 +53,8 @@ function fits(op: CardOp, source: Hero, cell: number, target: Hero | null): bool
       if (!target) return false;
       if (op.below !== undefined && target.hp * 100 >= maxHp(target) * op.below) return false;
       return distance(source.cell, cell) - (target.stance === 'aggressive' ? 1 : 0) <= op.reach;
-    case 'strike': case 'unwrite':
-      return target !== null && distance(source.cell, cell) <= op.reach;
+    case 'strike': case 'unwrite': case 'stall': case 'erase': case 'rescue':
+      return target !== null && target.uid !== source.uid && distance(source.cell, cell) <= op.reach;
     case 'evade':
       return op.reach === undefined || distance(source.cell, cell) <= op.reach;
     case 'shell':

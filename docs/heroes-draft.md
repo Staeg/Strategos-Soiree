@@ -1,5 +1,7 @@
 # First roster: 20 heroes
 
+> The kits as the sim now plays them are in [kits.md](kits.md), generated from the code. This draft is the original design, kept for its intent; the balance journal in [balance/JOURNAL.md](balance/JOURNAL.md) says what changed and why.
+
 Status: ten are implemented, with Stag's changes folded into their entries
 below: the Tallow Duchess, Gnomon, Vespertine, Carrion Abacus, Moth Tenor,
 Lacuna, Saint Halyard, Vintner Ghast, Scrimshander and Brass Reliquary. The

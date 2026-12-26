@@ -24,6 +24,7 @@ export function addCharge(s: MatchState, h: Hero, n: number, max = Infinity): vo
   if (carve) {
     const steps = Math.floor(h.charge / carve.per) - Math.floor(before / carve.per);
     for (let k = 0; k < steps; k++) grow(h, carve.grow);
+    h.grown.spd += Math.floor(h.charge / carve.spdPer) - Math.floor(before / carve.spdPer);
   }
   if (def.ult.kind === 'ascension' && !h.ascended && h.charge >= def.ult.charge) {
     h.ascended = true;
