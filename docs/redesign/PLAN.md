@@ -16,7 +16,7 @@ Nier. It must still start fast in a browser tab.
 | Renderer | **Three.js, `WebGLRenderer` (WebGL 2)** | Smallest download of those measured (below), and the fastest first frame. |
 | Interface | **HTML and CSS over the canvas, with Solid** | Sharp text at any size, real layout and accessibility, and it can appear before the 3D is ready. |
 | Models | **Blender 5.3 scripts in the repo**, run headless | Blender is installed here; baking on the GPU and glTF export both worked in a test. Any model can later be replaced by a hand-made one under the same name. |
-| Asset formats | glTF with meshopt; KTX2 textures; zstd or gzip on top | Quick to decode, and textures stay compressed on the GPU. |
+| Asset formats | glTF with meshopt, gzip on top; colour and wear baked into the vertices; one shared 264 KB brushwork texture | Quick to decode. M1 showed KTX2 and its decoder are not needed: there is almost nothing left to compress. |
 | Build, tests | Vite, Vitest, Playwright | The first two are already here; Playwright drives the load tests. |
 
 ### Renderer measurements
@@ -126,7 +126,7 @@ packages/
 |---|---|---|
 | 0. Title | HTML, styles, two cut-down fonts, a poster image | 200 KB |
 | 1. Playable | Code (330 KB), board shapes with colour baked into the vertices, small heroes | 1.25 MB |
-| 2. Dressed | Board textures and their decoder | 2.0 MB |
+| 2. Dressed | Brushwork texture | 2.0 MB |
 | 3. Combat | Shared arena kit and moves (1.5 MB), ten heroes (350 KB each) | 5.0 MB |
 | **Everything** | | **8.5 MB planned, 10 MB hard cap** |
 
@@ -146,9 +146,10 @@ packages/
 
 ## 5. Manual load tests
 
-I run these at the end of **every** milestone, in a real, visible Chrome, on the
-built site. Playwright opens it with a new profile and sets the network speed; I
-watch the filmstrip and play on from there. A number without a look is not a
+I run these at the end of **every** milestone, in real Chrome on the real
+graphics chips, on the built site. Playwright opens it with a new profile and
+sets the network speed. It runs without a window, so it does not disturb the
+desktop (`--show` opens one); I look through the filmstrip it leaves. A number without a look is not a
 pass. Results go in `docs/redesign/load-log.md`, failures included.
 
 **Networks:** *Home* 20 Mbps, 40 ms. *Slow* 4 Mbps, 100 ms.
