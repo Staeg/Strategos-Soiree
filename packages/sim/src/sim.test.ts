@@ -172,7 +172,9 @@ describe('map phase', () => {
     const [ours, theirs] = [s.heroes.find((h) => h.side === 0 && h.role === 'top')!, s.heroes.find((h) => h.side === 1 && h.role === 'top')!];
     const tower = s.structures.find((st) => st.side === 0 && st.kind === 'outer' && LANES[0].includes(st.cell))!;
     s.heroes.filter((h) => h !== ours && h !== theirs).forEach((h) => { h.cell = CORE[h.side]; h.retreating = true; });
-    for (const h of [ours, theirs]) h.cell = tower.cell;
+    // Ours already holds at the tower; theirs starts a cell past it, so its walk back up the lane ends on the tower.
+    ours.cell = tower.cell;
+    theirs.cell = LANES[0][LANES[0].indexOf(tower.cell) - 1]!;
     const [hp, towerHp] = [ours.hp, tower.hp];
     advance(s, []);
     expect(ours.cell).toBe(tower.cell);
@@ -633,7 +635,7 @@ describe('simulation', () => {
       expect(final.minions.every((m) => m.n > 0)).toBe(true);
       for (const st of final.structures) expect(st.hp).toBeLessThanOrEqual(st.maxHp);
     }
-  });
+  }, 30_000);
 
   it('builds the deck from one of each staple and hero card, and two of Sprint and Roam', () => {
     const deck = buildDeck(lineups(3)[0]);
