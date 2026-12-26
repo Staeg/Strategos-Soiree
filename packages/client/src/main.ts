@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { installCrashReporter } from './crash.ts';
+import { installCrashReporter } from '@soiree/app-core';
 import { H, W } from './ui.ts';
 import { Boot } from './scenes/Boot.ts';
 import { Title } from './scenes/Title.ts';

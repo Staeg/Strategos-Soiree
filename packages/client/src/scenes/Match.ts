@@ -11,7 +11,7 @@ import { CARD_H, CARD_W, cardFace, iconKey } from '../cards.ts';
 import { corners, Flourishes, snap, type Point, type Touch } from '../fx.ts';
 import { DebugLog } from '../hud/log.ts';
 import { dials, Roster } from '../hud/roster.ts';
-import type { Session } from '../session.ts';
+import type { Session } from '@soiree/app-core';
 import { minionDots, minionTotals, SWARM } from '../swarm.ts';
 import { button, centred, H, LINE_H, text, W, wrap, type Button } from '../ui.ts';
 

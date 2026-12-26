@@ -1,5 +1,6 @@
 import { hashState } from '@soiree/sim';
 import { describe, expect, it } from 'vitest';
+import { restore, type Save } from './save.ts';
 import { LocalSession } from './session.ts';
 
 const over = (s: LocalSession) => s.snapshot.phase === 'over';
@@ -47,5 +48,14 @@ describe('saves', () => {
     expect(back.origin).not.toBeNull();
     expect(hashState(back.snapshot)).toBe(hashState(live.snapshot));
     expect(back.journal).toEqual([]);
+  });
+});
+
+describe('saves from the Phaser client', () => {
+  it('restore exactly, from the journal rather than the snapshot', async () => {
+    const old = (await import('./phaser-era-save.json')).default as unknown as Save;
+    const back = restore(old)!;
+    expect(back.origin).toBeNull();
+    expect(hashState(back.snapshot)).toBe(old.hash);
   });
 });

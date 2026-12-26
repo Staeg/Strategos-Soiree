@@ -10,6 +10,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@soiree/app-core": "*",
     "@soiree/sim": "*",
     "phaser": "3.90.0"
   },

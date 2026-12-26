@@ -6,7 +6,7 @@ import {
 import { heroKey, heroOriginX } from '../art/forge.ts';
 import { SIGNATURES } from '../art/heroes.ts';
 import { AMBER, BLOOD, CREAM, DUSK, GOLD, INK, LEAF, MAUVE, NIGHT, PLUM, TEAM, VIOLET } from '../art/palette.ts';
-import { CHARGE_NAME } from '../rules.ts';
+import { CHARGE_NAME } from '@soiree/app-core';
 import { centred, LINE_H, say, text, W } from '../ui.ts';
 
 /** Collapsed and popped-out bar widths, the row pitch, and where the first row sits. */

@@ -2,8 +2,8 @@ import Phaser from 'phaser';
 import { DIFFICULTIES, HERO_IDS, type Difficulty } from '@soiree/sim';
 import { heroKey, heroOriginX } from '../art/forge.ts';
 import { GOLD, MAUVE } from '../art/palette.ts';
-import { autosaving, loadAutosave } from '../save.ts';
-import { LocalSession } from '../session.ts';
+import { autosaving, loadAutosave } from '@soiree/app-core';
+import { LocalSession } from '@soiree/app-core';
 import { backdrop, button, centred, W } from '../ui.ts';
 
 const BLURB: Record<Difficulty, string> = {

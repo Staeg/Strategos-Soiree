@@ -5,8 +5,8 @@ import {
 } from '@soiree/sim';
 import { heroKey, heroOriginX } from '../art/forge.ts';
 import { CREAM, GOLD, MAUVE, TEAM } from '../art/palette.ts';
-import { autosaving } from '../save.ts';
-import { LocalSession } from '../session.ts';
+import { autosaving } from '@soiree/app-core';
+import { LocalSession } from '@soiree/app-core';
 import { backdrop, button, centred, clip, LINE_H, text, W, wrap } from '../ui.ts';
 
 /** Where the two partners of a pair stand, either side of the role between them. */

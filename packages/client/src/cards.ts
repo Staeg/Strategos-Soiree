@@ -3,7 +3,7 @@ import { CARD_OWNER, cardDef, type CardId, type CardOp, type Side, type Stage } 
 import { FACE_H, FACE_W, heroKey } from './art/forge.ts';
 import { SIGNATURES } from './art/heroes.ts';
 import { BLOOD, CREAM, DUSK, GOLD, INK, MANA, MANA_DARK, MANA_LIGHT, MAUVE, NIGHT, PLUM, VIOLET } from './art/palette.ts';
-import { cardRules } from './rules.ts';
+import { cardRules } from '@soiree/app-core';
 import { centred, clip, glyphs, GLYPH_W, LINE_H, wrap } from './ui.ts';
 
 const ICON: Record<CardOp['op'], string> = {

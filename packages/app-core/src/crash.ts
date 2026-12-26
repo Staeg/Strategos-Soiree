@@ -1,4 +1,5 @@
-import { CREAM, DUSK, GOLD, INK, MAUVE, NIGHT, PLUM } from './art/palette.ts';
+/** Its own colours: the notice must work when nothing else does. */
+const INK = 0x120d19, NIGHT = 0x1b1424, PLUM = 0x2e2140, DUSK = 0x4a3561, MAUVE = 0x7a5c8f, GOLD = 0xe8c170, CREAM = 0xf4e9d8;
 import { report, type Report } from './save.ts';
 
 /**
