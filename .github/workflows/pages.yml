@@ -25,6 +25,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # The rebuild is published beside today's game, under /next/.
+      - run: npm run build -w @soiree/game && cp -r packages/game/dist packages/client/dist/next
       - uses: actions/upload-pages-artifact@v3
         with:
           path: packages/client/dist

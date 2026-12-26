@@ -1,0 +1,17 @@
+{
+  "name": "@soiree/assets",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Models as Blender scripts, and the packer that turns them into what the game loads.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "meshoptimizer": "1.3.0",
+    "sharp": "0.35.6"
+  }
+}
