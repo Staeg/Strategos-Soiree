@@ -1,7 +1,7 @@
 import { CORE, JUNGLE, JUNGLE_HALVES, STRUCTURE_SITES, distance, opposite } from './board.ts';
 import { ALL_AT_ONCE, resolveNext } from './cards.ts';
 import {
-  CAMP_IDS, CARDS_KEPT, CARD_OWNER, DRAW_EVERY, FIGHT_EVERY, INTERLEAVE, MANA_KEPT, MANA_PER_PHASE, MAX_MAP_TICKS,
+  CAMP_IDS, CARDS_KEPT, CARD_OWNER, DRAW_EVERY, FIGHT_EVERY, INTERLEAVE, MANA_EVERY, MANA_MAX, MAX_MAP_TICKS,
   STRUCTURE_HP, buildDeck, campDef, cardDef, heroDef, lineups, type HeroId,
 } from './content.ts';
 import { clashStep, freshFx, startClash, triggerOp } from './fight.ts';
@@ -94,12 +94,13 @@ function phaseStep(s: MatchState): void {
       mapTick(s);
       if (s.phase !== 'map') return;
       if (s.mapTick % DRAW_EVERY === 0) for (const side of [0, 1] as const) draw(s, side);
+      if (s.mapTick % MANA_EVERY === 0) for (const me of s.sides) me.mana = Math.min(me.mana + 1, MANA_MAX);
       if (s.mapTick >= MAX_MAP_TICKS) return finishOnPoints(s);
-      if (s.mapTick >= s.nextFight) return startFight(s, false);
+      if (s.mapTick >= s.nextFight) return startFight(s);
       const met = encounter(s);
       if (met < 0) return;
       s.events.push({ type: 'encounter', cell: met });
-      return startFight(s, true);
+      return startFight(s);
     }
     case 'plan':
       if (s.sides[0].committed && s.sides[1].committed) reveal(s);
@@ -225,12 +226,11 @@ function draw(s: MatchState, side: Side): void {
 }
 
 /**
- * A fight phase: the scheduled one, with fresh mana, or one an encounter
- * calls at once, fought with whatever cards and mana the sides hold.
+ * A fight phase, scheduled or called at once by an encounter, fought with
+ * whatever cards and mana the sides hold: mana builds on the map, not here.
  */
-function startFight(s: MatchState, encounter: boolean): void {
+function startFight(s: MatchState): void {
   s.fightPhase++;
-  if (!encounter) for (const me of s.sides) me.mana = Math.min(me.mana, MANA_KEPT) + MANA_PER_PHASE;
   for (const h of s.heroes) h.origin = { hp: h.hp, cell: h.cell, respawnAt: h.respawnAt };
   openStage(s, 'motion');
 }
