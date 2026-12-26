@@ -10,7 +10,7 @@
     "build": "npm run build -w @soiree/client",
     "preview": "npm run preview -w @soiree/client",
     "test": "vitest run",
-    "typecheck": "npm run typecheck --workspaces",
+    "typecheck": "npm run typecheck --workspaces --if-present",
     "arena": "npm run arena -w @soiree/sim --",
     "jungle": "npm run jungle -w @soiree/sim --"
   },
