@@ -1,7 +1,7 @@
 import { CORE, JUNGLE, JUNGLE_HALVES, STRUCTURE_SITES, distance, opposite } from './board.ts';
 import { ALL_AT_ONCE, hasten, resolveNext } from './cards.ts';
 import {
-  CAMP_IDS, CARDS_KEPT, CARD_OWNER, DRAW_EVERY, ENCOUNTER_COOLDOWN, ENCOUNTER_INITIATIVE, FIGHT_EVERY, INTERLEAVE, MANA_KEPT, MANA_PER_PHASE, MAX_MAP_TICKS,
+  CAMP_IDS, CARDS_KEPT, CARD_OWNER, DRAW_EVERY, ENCOUNTER_COOLDOWN, ENCOUNTER_INITIATIVE, FIGHT_EVERY, INTERLEAVE, MANA_EVERY, MANA_MAX, MAX_MAP_TICKS,
   STRUCTURE_HP, buildDeck, campDef, cardDef, heroDef, initiativeOf, lineups, type HeroId,
 } from './content.ts';
 import { clashStep, freshFx, startClash, triggerOp } from './fight.ts';
@@ -99,6 +99,7 @@ function phaseStep(s: MatchState): void {
       mapTick(s);
       if (s.phase !== 'map') return;
       if (s.mapTick % DRAW_EVERY === 0) for (const side of [0, 1] as const) draw(s, side);
+      if (s.mapTick % MANA_EVERY === 0) for (const me of s.sides) me.mana = Math.min(me.mana + 1, MANA_MAX);
       if (s.mapTick >= MAX_MAP_TICKS) return finishOnPoints(s);
       if (s.mapTick >= s.nextFight) return startFight(s, -1);
       if (s.mapTick < s.lastFight + ENCOUNTER_COOLDOWN) return;
@@ -236,13 +237,13 @@ function draw(s: MatchState, side: Side): void {
 }
 
 /**
- * A fight phase: the scheduled one, with fresh mana, or one an encounter on
- * `cell` calls at once, fought with whatever cards and mana the sides hold.
+ * A fight phase, scheduled or called at once by an encounter on `cell`,
+ * fought with whatever cards and mana the sides hold: mana builds on the
+ * map, not here.
  */
 function startFight(s: MatchState, cell: number): void {
   s.fightPhase++;
   s.encounter = cell;
-  if (cell < 0) for (const me of s.sides) me.mana = Math.min(me.mana, MANA_KEPT) + MANA_PER_PHASE;
   for (const h of s.heroes) h.origin = { hp: h.hp, cell: h.cell, respawnAt: h.respawnAt };
   openStage(s, 'motion');
 }

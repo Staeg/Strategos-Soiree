@@ -1,5 +1,5 @@
 import { CORE, distance } from './board.ts';
-import { CARDS_KEPT, CARD_OWNER, MANA_KEPT, XP_UNIT, buildDeck, campDef, cardDef, heroDef, isArmed, type CardId } from './content.ts';
+import { CARDS_KEPT, CARD_OWNER, MANA_MAX, XP_UNIT, buildDeck, campDef, cardDef, heroDef, isArmed, type CardId } from './content.ts';
 import { createAgent, type Agent } from './ai.ts';
 import { alive, foe, maxHp } from './hero.ts';
 import { cardReach } from './reach.ts';
@@ -325,7 +325,7 @@ export function evaluate(s: MatchState, side: Side): number {
     v += sign * w;
   }
   for (const st of s.structures) v += (st.side === side ? 1 : -1) * st.hp * (st.kind === 'core' ? 0.8 : 0.4);
-  for (const x of [0, 1] as const) v += (x === side ? 1 : -1) * (Math.min(s.sides[x].mana, MANA_KEPT) * MANA_WORTH + Math.min(CARDS_KEPT, s.sides[x].hand.length) * CARD_WORTH);
+  for (const x of [0, 1] as const) v += (x === side ? 1 : -1) * (Math.min(s.sides[x].mana, MANA_MAX) * MANA_WORTH + Math.min(CARDS_KEPT, s.sides[x].hand.length) * CARD_WORTH);
   return v;
 }
 
@@ -335,7 +335,7 @@ export function evaluate(s: MatchState, side: Side): number {
 function price(v: MatchState, side: Side, plan: Option[]): number {
   const mana = v.sides[side].mana;
   const spent = plan.reduce((t, o) => t + cardDef(o.id).cost, 0);
-  return plan.length * CARD_WORTH + (Math.min(mana, MANA_KEPT) - Math.min(mana - spent, MANA_KEPT)) * MANA_WORTH;
+  return plan.length * CARD_WORTH + (Math.min(mana, MANA_MAX) - Math.min(mana - spent, MANA_MAX)) * MANA_WORTH;
 }
 
 function affordable(v: MatchState, side: Side, plan: Option[]): boolean {
