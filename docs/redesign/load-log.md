@@ -74,3 +74,28 @@ for two.
   budgets have not been changed. (`playable` also counts two's 40 KB.)
 - Two's longest frame comes from watching the page itself, one's from its own
   frame log.
+
+## 29 December 2026: the updated eldritch prototype
+
+Same method, `load/run.ts`, home line, five cold runs on the Radeon 780M,
+median / worst in ms. Two other games and a browser were running, using a third
+to half of the processor.
+
+| | Before | Now | Target | Result |
+|---|---|---|---|---|
+| Title | 179 / 191 | 182 / 207 | 1000 | pass |
+| Playable, button pressed at once | 3093 / 3397 | **2064 / 2505** | 2000 | **narrow miss** |
+| Dressed | 1956 / 2165 | 2162 / 2611 | 3500 | pass |
+| Median frame, zoom and fight | 6.1 | 10.9 | | |
+| Longest frame, zoom and fight | 18 / 36 | 15 / 16 | 50 | pass |
+| Downloaded | 86 KB | 95 KB | 250 | pass |
+
+- **Playable** measured 1978 / 2222 and 2116 / 2652 in two earlier sets of the
+  same day with nearly the same build, so it sits on the line. Repeat on a quiet machine.
+- Those two sets also had single frames of up to 153 ms, at different moments in
+  each run. Repainting both health bars on every blow explained the 34 to 47 ms
+  ones at the first hit, and is fixed. The larger ones did not come back in the
+  last set, but their cause was not found.
+- Letting the driver build shaders while the drawing goes on saved about 200 ms.
+- Not run for this build: the slow line, second visit, lost connection, long
+  session, and the RTX 4060.

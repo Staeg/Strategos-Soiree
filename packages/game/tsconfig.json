@@ -3,8 +3,6 @@
   "compilerOptions": {
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["vite/client", "node"],
-    "jsx": "preserve",
-    "jsxImportSource": "solid-js",
     "exactOptionalPropertyTypes": false
   },
   "include": ["src", "load", "vite.config.ts"]

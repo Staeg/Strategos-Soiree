@@ -3,5 +3,3 @@ dist/
 *.log
 .DS_Store
 playtests/
-packages/assets/raw/
-__pycache__/
