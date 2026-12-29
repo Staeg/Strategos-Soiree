@@ -51,3 +51,26 @@ Title drawn after 1323 / 1443 in a visible window and 1555 / 1577 without one,
 - A filmstrip showed fight labels flashing over the map; no number did.
 - Tried and dropped, no gain: waking the graphics chip from a worker, compiling
   from stand-in shapes, forcing the driver's queue.
+
+## 29 December 2026: the two prototypes
+
+Production build, home line, cold profile, 1920 × 1080, no window, Radeon 780M,
+five runs each, median / worst in ms. `load/run.ts` for one, `load/eldritch.ts`
+for two.
+
+| | One, sculpted 3D | Two, eldritch 2.5D | Target |
+|---|---|---|---|
+| Title | 570 (first run only) | 179 / 191 | 1000 |
+| Playable, button pressed at once | **2812 / 3253** | **3093 / 3397** | 2000 |
+| Dressed | 3434 / 3882 | 1956 / 2165 (all art drawn) | 3500 |
+| Median frame, dive and fight | 12.1 | 6.1 | |
+| Longest frame, dive and fight | 43 / **79** | 18 / 36 | 50 |
+| Downloaded | 4677 KB | 86 KB | |
+
+- Both miss the playable target. In two, the art is ready after 1659 / 1892; the
+  rest is a slow answer to the click while drawing, and the second the bite takes.
+- One's detailed heroes put `heroes` at 2357 of 700 KB and `playable` at 1524 of
+  1250 KB, so `npm run build` ends in an error after writing its files. The
+  budgets have not been changed. (`playable` also counts two's 40 KB.)
+- Two's longest frame comes from watching the page itself, one's from its own
+  frame log.

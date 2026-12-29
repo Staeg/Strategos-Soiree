@@ -18,6 +18,6 @@ export default defineConfig({
   base: './',
   plugins: [solid(), worker()],
   define: { __BUILD__: JSON.stringify(build) },
-  build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
+  build: { rollupOptions: { input: ['index.html', 'eldritch.html'] }, target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
   server: { port: 5180, strictPort: true },
 });
