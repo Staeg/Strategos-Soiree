@@ -90,7 +90,7 @@ export class Press {
     this.ms = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.ms); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, gl.RGBA8, w, h); this.rfbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.rfbo); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, this.ms);
   }
   /** Takes a drawing to the press. (ox, oy) is the point it stands or turns on, in drawing units of a hundredth. */
-  sheet(c: HTMLCanvasElement | OffscreenCanvas, w: number, h: number, ox: number, oy: number): Sheet {
+  sheet(c: HTMLCanvasElement | OffscreenCanvas | ImageBitmap, w: number, h: number, ox: number, oy: number): Sheet {
     const gl = this.gl, tex = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     return { tex, w, h, ox, oy, seed: hash(w, h + ox) };
@@ -98,8 +98,8 @@ export class Press {
   begin(cam: Camera, ground: [number, number, number]): void {
     const gl = this.gl; this.VP = view(cam, this.w / this.h); gl.bindFramebuffer(gl.FRAMEBUFFER, this.rfbo); gl.viewport(0, 0, this.w, this.h); gl.clearColor(...ground, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(this.card); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(this.grid); gl.uniform1f(this.U(this.card, 'tick'), this.tick); gl.activeTexture(gl.TEXTURE0); this.drawn = 0;
   }
-  draw(s: Sheet, m: M4, o: Look = {}): void {
-    const fade = o.fade ?? 1; if (fade <= 0.003) return; const gl = this.gl, p = this.card, U = (n: string) => this.U(p, n); gl.bindTexture(gl.TEXTURE_2D, s.tex); gl.uniformMatrix4fv(U('M'), false, m); gl.uniformMatrix4fv(U('V'), false, this.VP); const b = this.bend; if (b) { gl.uniform2f(U('lie'), b.back, b.front); gl.uniform3f(U('roll'), b.radius, b.up, b.down); } else { gl.uniform2f(U('lie'), -1e6, 1e6); gl.uniform3f(U('roll'), 1, 0, 0); } gl.uniform4f(U('box'), s.w, s.h, s.ox, s.oy); gl.uniform3f(U('wave'), ...(o.wave ?? [0, 0, 0])); gl.uniform1f(U('curl'), o.curl ?? 0);
+  draw(s: Sheet | null, m: M4, o: Look = {}): void {
+    const fade = o.fade ?? 1; if (!s || fade <= 0.003) return; const gl = this.gl, p = this.card, U = (n: string) => this.U(p, n); gl.bindTexture(gl.TEXTURE_2D, s.tex); gl.uniformMatrix4fv(U('M'), false, m); gl.uniformMatrix4fv(U('V'), false, this.VP); const b = this.bend; if (b) { gl.uniform2f(U('lie'), b.back, b.front); gl.uniform3f(U('roll'), b.radius, b.up, b.down); } else { gl.uniform2f(U('lie'), -1e6, 1e6); gl.uniform3f(U('roll'), 1, 0, 0); } gl.uniform4f(U('box'), s.w, s.h, s.ox, s.oy); gl.uniform3f(U('wave'), ...(o.wave ?? [0, 0, 0])); gl.uniform1f(U('curl'), o.curl ?? 0);
     gl.uniform1f(U('seed'), s.seed); gl.uniform1f(U('boil'), o.boil ?? 1); gl.uniform1f(U('swap'), o.swap ?? 0); gl.uniform1f(U('dark'), o.dark ?? 0); gl.uniform1f(U('fade'), fade); gl.uniform1f(U('pale'), o.pale ?? 0); gl.uniform1f(U('clipY'), o.clip ?? -1); gl.uniform1f(U('cut'), o.cut ?? this.cut); gl.drawArrays(gl.TRIANGLE_STRIP, 0, this.count); this.drawn++;
   }
   print(q: Print): void {

@@ -1,6 +1,15 @@
 import { at, BLACK, CORAL, flip, GREEN, hash, ink, letter, measure, mix, move, oval, PAPER, RUST, swell, taper, through, type P, type Pen } from './pen.ts';
 import { candle, drips, eye, flameAt, hand, keyhole, shutEye } from './motifs.ts';
 import { gramophone, LAND, type Art } from './land.ts';
+import { abacus } from './cast/abacus.ts';
+import { ghast } from './cast/ghast.ts';
+import { effects } from './cast/effects.ts';
+import { gnomon } from './cast/gnomon.ts';
+import { halyard } from './cast/halyard.ts';
+import { lacuna } from './cast/lacuna.ts';
+import { scrimshander } from './cast/scrimshander.ts';
+import { tenor } from './cast/tenor.ts';
+import { vespertine } from './cast/vespertine.ts';
 /** Everybody who was invited, in pieces, and everything they throw. */
 const TAU = Math.PI * 2, tint = (k: number, r = 0, g = 0) => ink(k, r, g);
 
@@ -124,4 +133,4 @@ function puff(p: Pen, s: number): void { const q: P[] = []; for (let i = 0; i < 
 
 /** Lettering, as a drawing. */
 export const words = (s: string, h: number, o: Parameters<typeof letter>[5] = {}): Art => { const w = measure(s, h); return [[-w / 2 - h * 0.4, -h * 0.9, w / 2 + h * 0.4, h * 0.95], (p) => letter(p, s, -w / 2, -h / 2, h, o)]; };
-export const ART: Record<string, Art> = { ...LAND, ...duchess, ...reliquary, ...minions, ...flying };
+export const ART: Record<string, Art> = { ...LAND, ...duchess, ...reliquary, ...gnomon, ...vespertine, ...abacus, ...tenor, ...lacuna, ...halyard, ...ghast, ...scrimshander, ...minions, ...flying, ...effects };

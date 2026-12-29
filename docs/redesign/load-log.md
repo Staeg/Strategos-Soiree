@@ -99,3 +99,33 @@ to half of the processor.
 - Letting the driver build shaders while the drawing goes on saved about 200 ms.
 - Not run for this build: the slow line, second visit, lost connection, long
   session, and the RTX 4060.
+
+## 29 December 2026: the whole game
+
+Production build, L1 home line (20 Mbit/s, 40 ms), new profile, headless Chrome,
+1920x1080, median / worst of **three** runs. "Pressed" now includes the lineup
+screen, clicked through at once by the script.
+
+| | Median / worst | Target | |
+|---|---|---|---|
+| Title | 201 / 204 | 1000 | pass |
+| Playable | 1720 / 1925 | 2000 | pass |
+| Dressed | 2998 / 3051 | 3500 | pass |
+| Median frame, zoom and fight | 6.1 | | |
+| Longest frame, zoom and fight | 18 / 24 | 50 | pass |
+| Downloaded | 164 / 165 KB | 250 | pass |
+
+Also run: three whole matches between two AIs (`load/whole.ts`), comparing the
+health and cell shown with the rules' own on every frame between fights; every
+control once (`load/touch.ts`); a lost graphics context.
+
+- **Caught:** at 2x speed and above, a card's damage was taken off the shown
+  health twice. Fixed.
+- **Open: Chrome's renderer crashed** (access violation, 0xC0000005) in five
+  runs of the photographing script, always with seed 5 and seven phases skipped,
+  about 80 seconds in, while the script retried a hover on a covered card. Six
+  later runs of the same case, three of them with the same hover, did not crash.
+  Nor did soaks of 105 seconds on the title, on an idle match and in play.
+  Memory was steady at about 290 MB. Cause unknown; the PC was short of memory.
+- Not run: the slow line, second visit, lost connection, long session, the RTX
+  4060, other browsers.

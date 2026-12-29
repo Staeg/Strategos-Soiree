@@ -123,6 +123,15 @@ export class LocalSession implements Session {
 
   private outbox: GameEvent[] = [];
 
+  /** Takes exactly one step, now, whatever the clock says: for a client that stages fights at its own pace. */
+  advance(): GameEvent[] {
+    this.acc = 0;
+    if (this.state.phase !== 'over') this.tick();
+    const out = this.outbox;
+    this.outbox = [];
+    return out;
+  }
+
   private tick(): void {
     if (this.pending.length) this.journal.push([this.state.seq, this.pending]);
     const commands = [...this.pending, ...this.aiCommands()];

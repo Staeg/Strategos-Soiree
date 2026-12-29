@@ -1,8 +1,8 @@
 # The eldritch rebuild: milestone plan
 
-Status: 2026-12-29. Direction chosen: prototype two, the eldritch one. The
-sculpted 3D version is gone from the tree; commit `8e33887` still has it. The
-updated prototype awaits your verdict (M1).
+Status: 2026-12-29. The look is approved and the whole game is implemented in
+`packages/game`: M0 to M5 are built, apart from what each one lists as open.
+M6, the switchover, has not started. The old client is still the live game.
 
 **Goal.** Replace the pixel-art client with a flat, hand-inked, three-colour
 nightmare of a garden party, in which the map itself turns into the
@@ -52,6 +52,12 @@ half uncanny. The ten heroes keep their silhouettes.
 6. **What a side cannot see is shut:** eyelids, envelopes, trapdoors, moths and
    shells, which open a little as the pointer passes.
 
+7. **Health is always the same bar**: filled from the left, a notch every 250,
+   shields striped, recent loss in white. Green is yours and coral theirs,
+   backed up by side, plinth shape and position.
+8. **A blow names its target.** An arrow over it, a mark under it, everybody
+   else darkened, and a line of text. No two heroes attack alike.
+
 ### From map to battle
 
 There is one place, not two. When a fight starts, the contested cell swells
@@ -73,18 +79,21 @@ packages/
     press.ts             renderer: cards, the bend, the printing pass
     puppets.ts           how characters are jointed and move
     world.ts             the board, which is also the battlefield
-    director.ts          camera, zoom and the timing of blows
-    page.ts              the interface
+    moves.ts             every hero's attack, ability and ultimate, aimed
+    fight.ts             turns a settled fight into blows, one at a time
+    game.ts              the clock, camera, zoom, and what the player is doing
+    hud.ts, lobby.ts     the interface; title and lineup
+    chronicle.ts         the match in words, for the log
   client/    today's game, deleted at the end
 ```
 
 1. The new client reads only `viewFor`'s fogged view. Anything hidden must also
    be invisible in effects, sound and labels.
-2. **The director owns fight timing:** about 350 ms between blows at 1x,
-   tightening so that no fight runs past 12 seconds. The sim counts steps, not
-   time, so saves and replays are unaffected.
-3. The director shows one fight, yours first. Others play on the map, and
-   **Tab** switches.
+2. **`fight.ts` owns fight timing.** One blow at a time, never overlapping, and
+   up to 2.3 times faster in long fights. A 32-blow fight still takes about 18
+   seconds at 1x, over the 12 first planned: any faster and it was unclear who
+   hit whom. Speeds and skipping cover the rest. The sim is unaffected.
+3. Fights play one after another, the largest first. **Tab** skips to the end.
 4. Heroes share a set of joints and moves, plus a few signature moves each.
 5. Budget: 400 cards drawn a frame.
 
@@ -93,11 +102,11 @@ packages/
 There is almost nothing to download, so the time goes to drawing.
 
 - **Budget: 250 KB for everything**, checked by the build. The old plan allowed
-  8.5 MB. Now: 95 KB.
+  8.5 MB. Now: 184 KB by the build's count.
 - The title needs only HTML. Drawing goes on behind it in short slices, while
   the graphics driver builds the two shaders.
 - Fight drawings follow once the board can be played, and never during the zoom.
-- With ten heroes instead of two, characters not in the match are not drawn.
+- Workers draw, so the page never waits. All ten heroes are in every match.
 - A **service worker** keeps files for good, since GitHub Pages has browsers
   recheck them after 10 minutes.
 
@@ -144,7 +153,7 @@ M6; the new one is published beside it under `/next/`.
 ### M0. Foundations *(done)*
 Shared `app-core`, the `game` package, load tests, today's game as a baseline.
 
-### M1. The look *(your go or no-go)*
+### M1. The look *(approved)*
 Both looks were prototyped, and the eldritch one was chosen. The updated
 prototype has the real board, two heroes, a zoom with no cut, one exchange of
 blows, three cards and the main panels. The board is a tableau: only its layout
@@ -152,7 +161,7 @@ comes from the sim, and the fight is staged.
 
 **Done when** you approve it in motion.
 
-### M2. The real board
+### M2. The real board *(built; not on `/next/`)*
 - Everything on the map read from a match: heroes, waves, camps, towers whole,
   damaged and fallen, and real fog.
 - Movement from hex to hex, and the zoom into **any** cell, including board
@@ -162,7 +171,7 @@ comes from the sim, and the fight is staged.
 **Done when** the board shows any saved match correctly, every cell type can be
 told apart in a still, and L1 to L4 pass locally and on `/next/`.
 
-### M3. Playable from start to finish
+### M3. Playable from start to finish *(built)*
 - Selecting, aiming, reach and camp picking; every control in a plain but
   complete interface; fights staged simply from the sim's events.
 - Title, difficulty, lineup, Continue, autosave, crash report and F8.
@@ -170,7 +179,7 @@ told apart in a still, and L1 to L4 pass locally and on `/next/`.
 **Done when** I win and lose a full match, everything in the checklist below
 works, and L1 to L4, L6 and L7 pass.
 
-### M4. The interface, finished
+### M4. The interface, finished *(open: text scaling, 4K)*
 - Hand, inspector, casts, initiative timeline, strategy controls, log, lineup.
 - All 44 card faces.
 - Keyboard use, reduced motion, text scaling, and state never shown by colour
@@ -178,7 +187,7 @@ works, and L1 to L4, L6 and L7 pass.
 
 **Done when** you can play without the README and all text is readable at 1280x720.
 
-### M5. Combat and the whole cast
+### M5. Combat and the whole cast *(open: the 50-fight comparison)*
 - Director, camera, fight choice, skip and speeds; up to six heroes on one hex.
 - The other eight heroes in four pairs, each with its fight ability and ultimate.
 

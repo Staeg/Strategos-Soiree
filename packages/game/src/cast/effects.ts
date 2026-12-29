@@ -1,0 +1,61 @@
+import { at, BLACK, CORAL, GREEN, hash, ink, mix, move, oval, PAPER, swell, taper, type P } from '../pen.ts';
+import { candle, eye, flameAt } from '../motifs.ts';
+import type { Art } from '../land.ts';
+/**
+ * What blows are made of. Anything that runs from one hero to another is
+ * drawn four hundred units long from the origin, to be stretched between them.
+ */
+const TAU = Math.PI * 2, WINE = ink(0.25, 1, 0), LONG = 400;
+const run = (f: (x: number) => number, n = 30): P[] => Array.from({ length: n + 1 }, (_, i) => [(i / n) * LONG, f(i / n)] as P);
+export const effects: Record<string, Art> = {
+  /** Whoever stands in this is about to be hit. The same for everyone, so it never has to be learnt twice. */
+  fxMark: [[-170, -170, 170, 170], (p) => { p.stroke(oval(0, 0, 112, 112, 0, 40), 17, BLACK, { closed: true }); p.stroke(oval(0, 0, 112, 112, 0, 40), 10, CORAL, { closed: true }); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; p.shape([at(0, 0, 72, a), at(0, 0, i % 2 ? 134 : 162, a - 0.17), at(0, 0, i % 2 ? 126 : 146, a), at(0, 0, i % 2 ? 134 : 162, a + 0.17)], i % 2 ? PAPER : CORAL, 5, { smooth: false }); } }],
+  /** And in this, helped. */
+  fxAid: [[-170, -170, 170, 170], (p) => { p.stroke(oval(0, 0, 112, 112, 0, 40), 17, BLACK, { closed: true }); p.stroke(oval(0, 0, 112, 112, 0, 40), 10, GREEN, { closed: true }); for (let i = 0; i < 8; i++) { const [x, y] = at(0, 0, 134, (i / 8) * TAU); p.shape(oval(x, y, 21), i % 2 ? PAPER : GREEN, 5); } }],
+  fxPoint: [[-70, -150, 70, 16], (p) => { const q: P[] = [[0, 0], [-56, -62], [-24, -56], [-28, -136], [28, -136], [24, -56], [56, -62]]; p.shape(q, CORAL, 7, { smooth: false }); eye(p, 0, -78, 15, { iris: GREEN, lashes: 0, look: [0, 1] }); }],
+  fxHelp: [[-70, -150, 70, 16], (p) => { const q: P[] = [[0, 0], [-56, -62], [-24, -56], [-28, -136], [28, -136], [24, -56], [56, -62]]; p.shape(q, GREEN, 7, { smooth: false }); p.fill([[-6, -112], [6, -112], [6, -92], [22, -92], [22, -80], [6, -80], [6, -58], [-6, -58], [-6, -80], [-22, -80], [-22, -92], [-6, -92]], BLACK, { smooth: false }); }],
+  // The Duchess
+  fxCandle: [[-36, -130, 36, 10], (p) => { candle(p, 0, 0, 32, 66, 3); }],
+  fxSnuffer: [[-190, -400, 190, 30], (p) => { p.stroke(oval(0, -366, 24), 11, BLACK, { closed: true }); const b: P[] = [[-30, -340], [-74, -300], [-104, -180], [-164, -20], [0, 14], [164, -20], [104, -180], [74, -300], [30, -340]]; p.shape(b, GREEN, 8); p.hatch(b, (x, y) => 0.1 + Math.max(0, x / 150) + 0.2 * Math.max(0, (y + 60) / 70), { angle: 1.35, gap: 8 }); p.stroke([[-150, -56], [0, -28], [150, -56]], 9); p.stroke([[-112, -170], [0, -150], [112, -170]], 7, CORAL); eye(p, 0, -232, 40, { iris: CORAL, lashes: 7, look: [0, 1] }); }],
+  // The Reliquary
+  fxShell: [[-90, -80, 90, 90], (p) => { const b: P[] = [[-20, -58], [-52, -26], [-60, 28], [-78, 56], [78, 56], [60, 28], [52, -26], [20, -58]]; p.shape(b, CORAL, 7); p.hatch(b, (x) => 0.1 + Math.max(0, x / 74), { angle: 1.3, gap: 6 }); p.stroke([[-64, 34], [64, 34]], 6, GREEN); p.shape(oval(0, 66, 17), BLACK, 3); p.stroke(oval(0, -66, 11), 7, BLACK, { closed: true }); }],
+  fxBlast: [[-30, -170, 110, 170], (p) => { for (let i = 0; i < 3; i++) { const r = 60 + i * 34; p.stroke(Array.from({ length: 11 }, (_, k) => at(-40, 0, r, mix(-1.05, 1.05, k / 10))), swell(17 - i * 3, 0.15), i === 1 ? CORAL : BLACK); } }],
+  // Gnomon
+  fxShadow: [[0, -60, LONG, 60], (p) => { const q: P[] = [[0, -13], [LONG * 0.72, -26], [LONG * 0.7, -54], [LONG, 0], [LONG * 0.7, 54], [LONG * 0.72, 26], [0, 13]]; p.fill(q, BLACK, { smooth: false }); for (let i = 1; i < 9; i++) p.stroke([[i * 33, -13], [i * 33, 13]], 4, PAPER); }],
+  fxSpike: [[-120, -480, 120, 20], (p) => { const b: P[] = [[-66, 10], [-24, -330], [8, -470], [40, -300], [72, 10]]; p.shape(b, CORAL, 8, { smooth: false }); p.hatch(b, (x) => 0.12 + Math.max(0, x / 60), { angle: 1.4, gap: 8, smooth: false }); for (let i = 0; i < 6; i++) p.stroke([[-50 + i * 6, -40 - i * 60], [-14 + i * 5, -44 - i * 60]], 7); for (const s of [-1, 1]) p.shape([[s * 60, 10], [s * 84, -90], [s * 112, 10]], BLACK, 4, { smooth: false }); }],
+  fxSun: [[-220, -220, 220, 220], (p) => { for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU; p.shape([at(0, 0, 110, a - 0.12), at(0, 0, i % 2 ? 168 : 212, a), at(0, 0, 110, a + 0.12)], i % 2 ? PAPER : CORAL, 4, { smooth: false }); } p.shape(oval(0, 0, 118, 118, 0, 36), BLACK, 6); p.stroke(oval(0, 0, 100, 100, 0, 36), 4, GREEN, { closed: true }); for (let i = 0; i < 12; i++) p.stroke([at(0, 0, 78, (i / 12) * TAU), at(0, 0, 94, (i / 12) * TAU)], 6, PAPER); }],
+  // Vespertine
+  fxThread: [[0, -20, LONG, 20], (p) => { const q = run((t) => 5 * Math.sin(t * 9)); p.stroke(q, 12, PAPER); p.stroke(q, 5, BLACK); }],
+  fxSlash: [[-230, -230, 230, 230], (p) => { const m: P[] = []; for (let i = 0; i <= 26; i++) m.push(at(0, 0, 214, mix(-1.7, 1.7, i / 26))); for (let i = 26; i >= 0; i--) m.push(at(-70, 0, 206, mix(-1.42, 1.42, i / 26))); p.fill(m, BLACK, { smooth: false }); p.fill(move(m, 4, 0, 0.93), PAPER, { smooth: false }); p.hatch(move(m, 4, 0, 0.93), (x) => 0.7 - x / 260, { angle: 0.3, gap: 7, smooth: false }); p.stroke(m.slice(0, 27), swell(9, 0.1), CORAL); }],
+  // The Abacus
+  fxWire: [[0, -14, LONG, 14], (p) => { p.stroke([[0, 0], [LONG, 0]], 13, PAPER); p.stroke([[0, 0], [LONG, 0]], 7, BLACK); }],
+  fxBead: [[-54, -54, 54, 54], (p) => { p.shape([[-46, 0], [-20, -46], [20, -46], [46, 0], [20, 46], [-20, 46]], CORAL, 7, { smooth: false }); p.stroke([[-34, 0], [34, 0]], 5); p.fill([[-18, -36], [6, -36], [-10, -14]], PAPER, { smooth: false }); }],
+  // The Tenor
+  fxStaff: [[0, -80, LONG, 80], (p) => { const b = (t: number): number => 26 * Math.sin(t * TAU); p.fill([...run((t) => b(t) - 62), ...run((t) => b(t) + 62).reverse()], PAPER, { smooth: false }); for (let i = -2; i <= 2; i++) p.stroke(run((t) => b(t) + i * 25), 6, BLACK); for (const s of [-1, 1]) p.stroke(run((t) => b(t) + s * 64), 4, CORAL); }],
+  fxNote0: [[-60, -140, 70, 44], (p) => { p.shape(oval(-10, 8, 38, 28, -0.35), CORAL, 7); p.stroke([[24, 0], [24, -118]], 11); p.stroke([[24, -118], [58, -84], [50, -46]], taper(17, 0.2)); }],
+  fxNote1: [[-80, -140, 90, 44], (p) => { for (const x of [-42, 44]) { p.shape(oval(x, 8, 32, 24, -0.35), GREEN, 7); p.stroke([[x + 27, 0], [x + 27, -108]], 10); } p.stroke([[-15, -110], [72, -124]], 20, BLACK, { smooth: false }); }],
+  fxSpiral: [[-150, -150, 150, 150], (p) => { p.shape(oval(0, 0, 138, 138, 0, 36), PAPER, 7); p.stroke(Array.from({ length: 80 }, (_, i) => at(0, 0, 4 + i * 1.62, i * 0.32)), (t) => 5 + 12 * t, BLACK); p.stroke(Array.from({ length: 60 }, (_, i) => at(0, 0, 18 + i * 1.7, i * 0.32 + Math.PI)), (t) => 3 + 7 * t, CORAL); }],
+  fxMoth: [[-60, -50, 60, 50], (p) => { for (const s of [-1, 1]) p.shape([[0, -4], [s * 24, -40], [s * 52, -34], [s * 44, 4], [s * 28, 34], [s * 6, 16]], s < 0 ? GREEN : PAPER, 4.4); for (const s of [-1, 1]) p.fill(oval(s * 32, -16, 9), CORAL); p.fill(oval(0, 0, 6, 24), BLACK); }],
+  // Lacuna
+  fxDash: [[0, -16, LONG, 16], (p) => { for (let i = 0; i < 8; i++) p.fill([[i * 50 + 6, -8], [i * 50 + 38, -8], [i * 50 + 38, 8], [i * 50 + 6, 8]], BLACK, { smooth: false }); }],
+  fxVoid: [[-190, -190, 190, 190], (p) => { const T = (k: number): P[] => [[-150 * k, -156 * k], [154 * k, -148 * k], [148 * k, 156 * k], [-156 * k, 150 * k]]; p.fill(T(1.14), PAPER, { smooth: false }); p.stroke(T(1.14), 6, BLACK, { closed: true, smooth: false }); p.fill(T(1), BLACK, { smooth: false }); for (let i = 1; i < 7; i++) p.stroke(T(1 - i * 0.14), 4, PAPER, { closed: true, smooth: false }); }],
+  // Halyard
+  fxBeam: [[0, -170, LONG, 170], (p) => { const q: P[] = [[0, -16], [LONG, -160], [LONG, 160], [0, 16]]; p.fill(q, ink(0, 0, 0.75), { smooth: false }); for (let i = 0; i < 9; i++) { const a = mix(-1, 1, i / 8); p.stroke([[0, a * 14], [LONG, a * 158]], i % 8 ? taper(3, 3) : 9, i % 8 ? PAPER : BLACK, { smooth: false }); } }],
+  fxCage: [[-230, -430, 230, 40], (p) => { const b: P[] = [[-190, 10], [-206, -190], [-150, -340], [0, -404], [150, -340], [206, -190], [190, 10]]; p.stroke([...b], 17, BLACK); p.stroke([...b], 9, GREEN); for (const x of [-0.5, 0, 0.5]) p.stroke([[x * 300, 6], [x * 380, -190], [x * 90, -396]], 5, BLACK); for (const y of [-120, -260]) p.stroke([[-200, y], [0, y + 22], [200, y]], 5, GREEN); p.stroke([[-196, 10], [0, 30], [196, 10]], 19, BLACK); p.stroke([[-190, 10], [0, 29], [190, 10]], 8, CORAL); }],
+  // The Ghast
+  fxSplash: [[-220, -260, 220, 40], (p) => { const q: P[] = [[-120, 20], [-196, -60], [-140, -56], [-160, -170], [-84, -90], [-60, -236], [-6, -110], [44, -250], [78, -96], [160, -176], [136, -52], [200, -64], [120, 20], [0, 34]]; p.shape(q, WINE, 8, { smooth: false }); for (let i = 0; i < 9; i++) p.dot(mix(-190, 190, hash(i, 3)), mix(-250, -120, hash(i, 4)), 6 + 9 * hash(i, 5), CORAL); for (let i = 0; i < 6; i++) p.stroke([[-80 + i * 32, 10], [-96 + i * 40, -70]], taper(8, 0.2), PAPER); }],
+  fxPour: [[-40, -10, 40, 410], (p) => { const q: P[] = [[-13, 0], [-20, 120], [-13, 260], [-30, 400], [30, 400], [15, 260], [21, 120], [13, 0]]; p.shape(q, WINE, 6); p.stroke([[-3, 10], [-8, 130], [0, 270], [-10, 390]], swell(8, 0.2), PAPER); }],
+  fxGlass: [[-90, -240, 90, 14], (p) => { p.shape([[-62, -226], [-72, -140], [-34, -84], [34, -84], [72, -140], [62, -226]], PAPER, 7); p.fill([[-68, -176], [68, -176], [68, -140], [32, -90], [-32, -90], [-68, -140]], WINE); p.stroke([[0, -84], [0, -4]], 10); p.stroke([[-50, 2], [0, -8], [50, 2]], 11); }],
+  // The Scrimshander
+  fxRope: [[0, -20, LONG, 20], (p) => { p.stroke([[0, 0], [LONG, 0]], 19, BLACK); p.stroke([[0, 0], [LONG, 0]], 11, PAPER); for (let i = 0; i < 20; i++) p.stroke([[i * 20 + 3, -6], [i * 20 + 12, 6]], 4.4, i % 3 ? BLACK : CORAL); }],
+  fxTail: [[-250, -420, 250, 40], (p) => { const b: P[] = [[-70, 30], [-46, -120], [-26, -240], [-90, -300], [-226, -330], [-236, -396], [-110, -404], [0, -330], [110, -404], [236, -396], [226, -330], [90, -300], [26, -240], [46, -120], [70, 30]]; p.shape(b, BLACK, 7); for (let i = 0; i < 6; i++) p.stroke([[-30 + i * 12, -210 + 10 * Math.abs(i - 2.5)], [-44 + i * 18, 10]], swell(5, 0.2), PAPER); for (const s of [-1, 1]) p.stroke([[s * 40, -322], [s * 110, -366], [s * 200, -364]], swell(7, 0.2), PAPER); }],
+  fxWave: [[-240, -120, 240, 40], (p) => { const q: P[] = [[-230, 24], [-190, -50], [-130, -84], [-96, -40], [-60, -14], [-20, -76], [40, -104], [72, -50], [104, -16], [140, -66], [200, -60], [232, 24]]; p.shape(q, ink(0.75, 0, 0.5), 7); for (let i = 0; i < 4; i++) p.stroke([[-180 + i * 100, -30], [-150 + i * 100, -46], [-124 + i * 100, -20]], swell(8, 0.2), PAPER); }],
+  // Everybody
+  fxPlus: [[-34, -34, 34, 34], (p) => { p.shape([[-10, -28], [10, -28], [10, -10], [28, -10], [28, 10], [10, 10], [10, 28], [-10, 28], [-10, 10], [-28, 10], [-28, -10], [-10, -10]], GREEN, 5, { smooth: false }); }],
+  fxComet: [[-90, -60, 200, 60], (p) => { const q: P[] = [[190, 0], [120, -46], [40, -50], [-20, -30], [-86, -40], [-40, -8], [-84, 12], [-24, 30], [40, 50], [120, 46]]; p.shape(q.map(([x, y]) => [100 - x, y] as P).reverse(), CORAL, 7); p.fill(oval(-30, 0, 44, 30), GREEN); eye(p, -34, 0, 22, { iris: CORAL, lashes: 0 }); }],
+  // On the ground, under everybody: round is yours, spiked is theirs.
+  plinth0: [[-104, -104, 104, 104], (p) => { p.shape(oval(0, 0, 92, 92, 0, 36), BLACK, 6); p.stroke(oval(0, 0, 77, 77, 0, 36), 13, GREEN, { closed: true }); p.stroke(oval(0, 0, 56, 56, 0, 30), 3.4, PAPER, { closed: true }); }],
+  plinth1: [[-122, -122, 122, 122], (p) => { const q = Array.from({ length: 16 }, (_, i) => at(0, 0, i % 2 ? 84 : 116, (i / 16) * TAU)); p.shape(q, BLACK, 6, { smooth: false }); p.stroke(q.map(([x, y]) => [x * 0.83, y * 0.83] as P), 12, CORAL, { closed: true, smooth: false }); p.stroke(oval(0, 0, 50, 50, 0, 30), 3.4, PAPER, { closed: true }); }],
+  ruin: [[-120, -150, 120, 20], (p) => { p.shape([[-100, 12], [-88, -30], [-52, -48], [-46, -96], [-18, -70], [10, -112], [30, -58], [62, -62], [84, -20], [104, 12]], ink(0.4), 6, { smooth: false }); for (const [x, y, r] of [[-60, 0, 24], [40, 2, 28], [-8, -12, 20]] as const) p.shape(oval(x, y, r, r * 0.74), PAPER, 5); p.stroke([[10, -100], [16, -128], [8, -140]], swell(7), BLACK); flameAt(p, -46, -92, 9, 30, GREEN); }],
+};
+

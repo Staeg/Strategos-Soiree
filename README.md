@@ -19,6 +19,7 @@ rules as implemented, and which gaps were filled by guesswork, are in
 ```sh
 npm install
 npm run dev          # play at http://localhost:5173
+npm run dev -w @soiree/game  # the redesign, at http://localhost:5180
 npm test             # determinism and rules tests
 npm run arena -- 50  # AI-vs-AI win-rate table over 50 seeds per pairing
 npm run jungle -- 200 # jungle camp tuning bench: XP, walks home, respawns
@@ -42,7 +43,9 @@ copy or download: the error, its stack and the whole match, replayable.
 ```
 packages/
   sim/      the game. Pure TypeScript, no engine, no DOM, no clock.
-  client/   Phaser 3 + Vite. Renders the sim; never decides anything.
+  app-core/ session, saves, rules text and crash reports, shared by both clients.
+  client/   Phaser 3 + Vite. Renders the sim; never decides anything. The live game.
+  game/     the redesign that will replace it. See docs/redesign/PLAN.md.
 ```
 
 **The simulation is one function**: `step(state, commands) -> state`. A step
