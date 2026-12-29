@@ -1,5 +1,5 @@
 import type { LocalSession } from '@soiree/app-core';
-import { atBase, CARD_OWNER, cardDef, cardReach, distance, heroDef, LANE_NAMES, LANES_AT, maxHp, STRUCTURE_SITES, type CardId, type GameEvent, type Hero, type MatchView, type Phase, type Play, type Reach, type Side, type Stage, type Stance, type Target } from '@soiree/sim';
+import { atBase, CARD_OWNER, cardDef, CARDS_KEPT, cardReach, distance, heroDef, LANE_NAMES, LANES_AT, maxHp, STRUCTURE_SITES, type CardId, type GameEvent, type Hero, type MatchView, type Phase, type Play, type Reach, type Side, type Stage, type Stance, type Target } from '@soiree/sim';
 import { Fight, fights, type Caption, type Step } from './fight.ts';
 import { TOOLS } from './moves.ts';
 import { hash } from './pen.ts';
@@ -33,7 +33,7 @@ export class Game {
   constructor(private readonly p: Press, private readonly s: Studio) {}
 
   // ---- beginning and ending ------------------------------------------------------------
-  begin(session: LocalSession): void { this.session = session; this.shown = session.view; this.world = new World(this.p, this.s, session.view); this.world.onCaption = (c) => this.hud.caption(c); this.paused = false; this.speed = 1; this.mode = { kind: 'idle' }; this.selected = -1; this.pinned = this.over = null; this.discard.clear(); this.scenes = []; this.scene = null; this.k = this.to = 0; this.acc = 0; this.seen.clear(); this.aimAt = [0, 0, HOME]; this.dist = this.fit(); this.see(); this.version++; }
+  begin(session: LocalSession): void { this.session = session; this.shown = session.view; this.world = new World(this.p, this.s, session.view); this.world.onCaption = (c) => this.hud.caption(c); this.paused = false; this.speed = 1; this.mode = { kind: 'idle' }; this.selected = -1; this.pinned = this.over = this.lit = null; this.logCells = []; this.hover = this.hoverHero = -1; this.discard.clear(); this.scenes = []; this.scene = null; this.k = this.to = 0; this.acc = 0; this.seen.clear(); this.aimAt = [0, 0, HOME]; this.dist = this.fitted = this.fit(); this.see(); this.version++; }
   /** Turns the wall over onto the match, once enough of it is drawn. */
   open(then: () => void): void { this.leaving = 0; this.going = then; }
   leave(): void { this.session = null; this.world = null; this.leaving = -1; this.k = this.to = 0; this.scenes = []; this.scene = null; this.version++; }
@@ -65,7 +65,13 @@ export class Game {
     const cards = events.filter((e) => e.type === 'card'), timed = prev.phase === 'resolve' && prev.stage === 'play'; const shows = () => { this.look(v, events, prev.phase === 'map' || cards.length ? pace : 0.3); this.hud.record(v, prev, events); for (const e of events) this.react(e, v); };
     if (timed && cards.length) { for (const e of cards) this.reveal(e.play, e.fizzle, events); this.scenes.push({ len: 0, go: () => { this.lit = null; this.hud.reveal(null); shows(); } }); if (events.some((e) => e.type === 'engage')) this.scenes.push({ len: 0.35 }); } else { shows(); for (const e of cards) this.hud.toast(this.sentence(e.play, e.fizzle), e.play.side); }
   }
-  private look(v: MatchView, events: readonly GameEvent[], pace: number): void { this.shown = v; this.see(); this.world!.show(v, events.flatMap((e) => (e.type === 'march' ? [e] : [])), pace); this.version++; if (v.phase !== 'plan') this.mode = { kind: 'idle' }; if (this.mode.kind === 'camp' && !this.drafting) this.mode = { kind: 'idle' }; }
+  /** Cards marked to be thrown away keep their marks as the hand changes under them; no more are marked than have to go. */
+  private carry(was: readonly CardId[], v: MatchView): void {
+    if (!this.discard.size) return; const now = v.sides[this.me].hand, out = [...this.discard], at = new Map<number, number>(); let i = 0; now.forEach((c, k) => { const q = was.indexOf(c, i); if (q >= 0) { at.set(q, k); i = q + 1; } });
+    this.discard.clear(); for (const i of out) { const k = at.get(i); if (k !== undefined) this.discard.add(k); } this.trim(v);
+  }
+  private trim(v: MatchView): void { if (v.phase !== 'plan' || v.stage !== 'strategy') return; const over = Math.max(0, v.sides[this.me].hand.length - CARDS_KEPT); for (const i of this.discard) { if (this.discard.size <= over) break; this.discard.delete(i); } }
+  private look(v: MatchView, events: readonly GameEvent[], pace: number): void { this.carry(this.shown.sides[this.me].hand, v); this.shown = v; this.see(); this.world!.show(v, events.flatMap((e) => (e.type === 'march' ? [e] : [])), pace); this.version++; if (v.phase !== 'plan') this.mode = { kind: 'idle' }; if (this.mode.kind === 'camp' && !this.drafting) this.mode = { kind: 'idle' }; }
   /** Who is on the page as last seen. */
   private see(): void { for (const h of this.shown.heroes) if (h.side !== this.me && h.cell >= 0 && h.respawnAt < 0) this.seen.set(h.uid, h); }
   /** A rival as last seen, or as it must have started if never seen; your own are always known. */
@@ -84,7 +90,7 @@ export class Game {
   private react(e: GameEvent, v: MatchView): void {
     const w = this.world!, name = (u: number) => heroDef(v.heroes[u]!.id).name, whose = (s: Side) => (s === this.me ? 'Your' : 'Their');
     if (e.type === 'heal' && v.phase !== 'map') { const a = w.actors.get(e.uid)!; if (a.cell >= 0) w.shout({ s: `+${e.amount}`, tone: 'g', at: [a.x, 2.5, a.z + 0.5], t: 0, life: 1, tilt: 0.05, big: 0.5 }); }
-    if (e.type === 'ability') { const a = w.actors.get(e.uid)!; if (a.d.act === 'idle' && a.cell >= 0) a.d = { act: 'ability', t: 0 }; setTimeout(() => { if (a.d.act === 'ability' && !w.fight) a.d = { act: 'idle', t: 0 }; }, 1150); }
+    if (e.type === 'ability') { const a = w.actors.get(e.uid)!; if (a.d.act === 'idle' && a.cell >= 0) a.d = { act: 'ability', t: 0 }; }
     if (e.type === 'death') this.hud.toast(`${name(e.uid)} falls`, v.heroes[e.uid]!.side); if (e.type === 'ascend') this.hud.toast(`${name(e.uid)} ascends`, v.heroes[e.uid]!.side);
     if (e.type === 'fall') { const st = v.structures[e.index]!, [x, z] = centre(st.cell); this.hud.toast(`${whose(st.side)} ${st.kind === 'core' ? 'core is broken' : `${st.kind} tower falls`}`, st.side); w.spray('fall', [x, 0.8, z], 1, 1.3); w.slam(0.5); }
     if (e.type === 'encounter') this.hud.banner('An encounter', 'Rivals have met in the jungle, and a fight phase begins at once.');
@@ -121,16 +127,16 @@ export class Game {
   setSpeed(n: number): void { this.speed = n; this.paused = false; this.version++; }
   toggle(what: 'zoom' | 'hold'): void { if (what === 'zoom') store.set('soiree.zoom', this.zoomOn = !this.zoomOn); else store.set('soiree.hold', this.holdOn = !this.holdOn); this.version++; }
   unplay(index: number): void { if (this.planning) { this.over = null; this.submit({ type: 'unplay', index }); } }
-  commit(): void { if (!this.planning) return; this.submit({ type: 'commit', discard: [...this.discard] }); this.discard.clear(); this.mode = { kind: 'idle' }; }
+  commit(): void { if (!this.planning) return; const last = this.stage === 'strategy'; this.submit({ type: 'commit', discard: [...this.discard] }); if (last) this.discard.clear(); this.mode = { kind: 'idle' }; }
   /** Left-click pins a card (again lets go) and, while planning, picks it to play; right-click marks it to be discarded. */
   clickCard(i: number, right: boolean): void {
-    const me = this.v.sides[this.me], id = me.hand[i]; if (id === undefined) return; this.version++; if (right) { if (this.planning) { if (!this.discard.delete(i)) this.discard.add(i); } return; }
+    const me = this.v.sides[this.me], id = me.hand[i]; if (id === undefined) return; this.version++; if (right) { if (this.planning) { if (!this.discard.delete(i)) { this.discard.add(i); this.trim(this.v); if (!this.discard.size) this.hud.toast(`You may keep all of these: only cards past ${CARDS_KEPT} have to go.`, this.me); } } return; }
     const pin: Inspect = { kind: 'card', card: id, side: this.me }, again = JSON.stringify(this.pinned) === JSON.stringify(pin); this.pinned = again ? null : pin; if (!this.planning) return; const def = cardDef(id);
     if (again) { if (this.mode.kind === 'card') this.mode = { kind: 'idle' }; } else if (def.cost <= me.mana && def.stages.includes(this.v.stage)) this.pick(i); else this.mode = { kind: 'idle' };
   }
   private pick(handIndex: number): void { const id = this.v.sides[this.me].hand[handIndex]!, owner = CARD_OWNER[id], bound = owner && this.v.heroes.find((h) => h.side === this.me && h.id === owner); if (bound) return this.aimCard(handIndex, bound.uid); const sel = this.own(this.selected); this.mode = { kind: 'card', handIndex, source: -1 }; if (sel && sel.respawnAt < 0) this.aimCard(handIndex, sel.uid); }
   private aimCard(handIndex: number, source: number): void { const def = cardDef(this.v.sides[this.me].hand[handIndex]!); if (def.aim === 'none') return this.play(handIndex, source, { kind: 'none' }); this.mode = { kind: 'card', handIndex, source }; this.version++; }
-  private play(handIndex: number, source: number, target: Target): void { this.mode = { kind: 'idle' }; this.pinned = null; this.discard.clear(); this.submit({ type: 'play', handIndex, source, target }); }
+  private play(handIndex: number, source: number, target: Target): void { this.mode = { kind: 'idle' }; this.pinned = null; this.submit({ type: 'play', handIndex, source, target }); }
   clickHero(uid: number): void { const h = this.v.heroes[uid]!; if (this.mode.kind === 'card' && h.cell >= 0) this.aim([h], h.cell); else this.select(this.selected === uid ? -1 : uid); }
   private aim(near: Hero[], cell: number): void {
     const m = this.mode; if (m.kind !== 'card') return; const def = cardDef(this.v.sides[this.me].hand[m.handIndex]!); if (m.source < 0) { const src = near.find((h) => h.side === this.me); if (src) this.aimCard(m.handIndex, src.uid); return; }
@@ -159,13 +165,13 @@ export class Game {
   private camera(): Camera { const a = 0.82, d = this.dist, t = this.aimAt; return { eye: [t[0], Math.sin(a) * d, t[2] + Math.cos(a) * d], look: t, fov: 34 }; }
   /** Where the fight is watched from: further back the more there are. */
   private house(): Camera { const w = this.world!, [x, z] = w.middle, n = w.fight?.crowd ?? 1, d = [10.6, 10.8, 11.7, 13.4, 15.2, 16.4][n]! * Math.max(1, 1.5 / (innerWidth / innerHeight)), y = 2.2 + (d - 10.6) * 0.05, b = w.fight?.blows[0], lean = b && !this.still ? (b.from.x - x) * 0.05 + (b.to[0] ? (b.to[0].a.x - x) * 0.1 * Math.min(1, b.t * 2) : 0) : 0; this.sway += (lean - this.sway) * 0.06; return { eye: [x + this.sway * 1.6 + (this.mouse.x - 0.5) * 0.4, 2.7 + (d - 10.6) * 0.16, z + d], look: [x + this.sway, y, z], fov: 35, roll: -this.sway * 0.03 }; }
-  private sway = 0;
+  private sway = 0; /** Where the whole board was last seen to fit; a reader who has not zoomed stays there when the window changes. */ private fitted = 37;
   /** One unbroken move, from above the map to a seat in front of the contested cell. The eye drops late, so the ground is seen to swell first. */
   private swoop(k: number): Camera { const a = this.camera(), h = this.house(), e = k * k * (3 - 2 * k), late = e ** 1.5; const pitch = (q: Camera) => Math.atan2(q.eye[1] - q.look[1], q.eye[2] - q.look[2]), far = (q: Camera) => Math.hypot(q.eye[1] - q.look[1], q.eye[2] - q.look[2]), t = pitch(a) + (pitch(h) - pitch(a)) * late, d = far(a) * (far(h) / far(a)) ** e, look = lerp(a.look, h.look, e); return { eye: [a.eye[0] + (h.eye[0] - a.eye[0]) * e, look[1] + Math.sin(t) * d, look[2] + Math.cos(t) * d], look, fov: a.fov + (h.fov - a.fov) * e, roll: 0.05 * Math.sin(k * Math.PI) * (h.look[0] < 0 ? -1 : 1) + (h.roll ?? 0) * e }; }
   private ground(c: Camera): [number, number] { const n = [c.look[0] - c.eye[0], c.look[1] - c.eye[1], c.look[2] - c.eye[2]] as V3, l = Math.hypot(...n), f = n.map((x) => x / l) as V3, q = Math.tan((c.fov * Math.PI) / 360), u = (this.mouse.x * 2 - 1) * q * (innerWidth / innerHeight), v = (1 - this.mouse.y * 2) * q, d: V3 = [f[0] + u, f[1] - f[2] * v, f[2] + f[1] * v], t = -c.eye[1] / Math.min(-0.05, d[1]); return [c.eye[0] + d[0] * t, c.eye[2] + d[2] * t]; }
 
   frame(now: number, real: number): void {
-    const p = this.p; p.resize(); this.s.hang(this.k > 0 || this.playing ? 5 : 14); const w = Math.floor(now * 12) / 12; p.tick = Math.floor(now * (this.still ? 0.4 : 8)) % 24; this.dt = real;
+    const p = this.p; p.resize(); const fit = this.fit(); if (fit !== this.fitted) { if (this.dist === this.fitted) this.dist = fit; this.fitted = fit; } this.s.hang(this.k > 0 || this.playing ? 5 : 14); const w = Math.floor(now * 12) / 12; p.tick = Math.floor(now * (this.still ? 0.4 : 8)) % 24; this.dt = real;
     const wd = this.world; if (!wd || (this.leaving <= 0 && !(this.leaving === 0 && this.ready))) { p.bend = null; p.cut = 0; p.begin(WALL, [0, 0, 0]); wall(p, this.s, w, this.mouse, 0); p.print(PRINT); return; }
     if (this.leaving < 1) { this.leaving += this.still ? 1 : real / 0.95; if (this.leaving >= 0.55 && this.going) { const g = this.going; this.going = null; g(); performance.mark('playable'); } }
     wd.freeze = Math.max(0, wd.freeze - real); wd.neg = Math.max(0, wd.neg - real); const held = this.paused && this.v.phase !== 'plan', dt = wd.freeze > 0 || held ? 0 : real; if (this.playing) this.tick(real); wd.update(dt * (wd.fight?.started ? this.speed : 1), this.k);

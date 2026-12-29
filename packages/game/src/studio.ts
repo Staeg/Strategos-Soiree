@@ -15,9 +15,17 @@ export class Studio {
   constructor(readonly press: Press) {
     const many = Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)); let ok = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined';
     if (ok) try { ok = !!new OffscreenCanvas(1, 1).getContext('2d'); } catch { ok = false; }
-    if (!ok) { void import('./draw.ts').then(({ draw, print }) => { const one = (j: Job) => setTimeout(() => { const d = j.kind === 'sheet' ? draw(j.name, j.k) : { c: print(j.name, j.w, j.h), w: j.w, h: j.h, ox: 0, oy: 0 }; void createImageBitmap(d.c as HTMLCanvasElement, { premultiplyAlpha: 'premultiply' }).then((bmp) => { this.back({ id: j.id, bmp, w: d.w, h: d.h, ox: d.ox, oy: d.oy }); this.idle.push(one); this.next(); }); }); this.idle.push(one); this.next(); }); return; }
-    for (let i = 0; i < many; i++) { const w = new Worker(new URL('./painter.worker.ts', import.meta.url), { type: 'module', name: `painter ${i}` }); const run = (j: Job) => w.postMessage(j); w.onmessage = (e: MessageEvent<Done>) => { this.back(e.data); this.idle.push(run); this.next(); }; w.onerror = (e) => console.error('A painter stopped:', e.message); this.idle.push(run); }
+    if (!ok) { this.alone(); return; }
+    for (let i = 0; i < many; i++) {
+      const w = new Worker(new URL('./painter.worker.ts', import.meta.url), { type: 'module', name: `painter ${i}` }); let on: Job | null = null; const run = (j: Job) => { on = j; w.postMessage(j); };
+      w.onmessage = (e: MessageEvent<Done>) => { on = null; this.back(e.data); this.idle.push(run); this.next(); }; this.idle.push(run); this.painters++;
+      // A painter that stops hands its drawing to the others, and the last of them to the page.
+      w.onerror = (e) => { e.preventDefault(); console.error('A painter stopped:', e.message); w.terminate(); const k = this.idle.indexOf(run); if (k >= 0) this.idle.splice(k, 1); if (on) this.line.unshift({ job: on, urgent: true }); on = null; if (--this.painters === 0) this.alone(); else this.next(); };
+    }
   }
+  private painters = 0;
+  /** Draws on the page itself, one thing at a time. */
+  private alone(): void { void import('./draw.ts').then(({ draw, print }) => { const one = (j: Job) => setTimeout(() => { const d = j.kind === 'sheet' ? draw(j.name, j.k) : { c: print(j.name, j.w, j.h), w: j.w, h: j.h, ox: 0, oy: 0 }; void createImageBitmap(d.c as HTMLCanvasElement, { premultiplyAlpha: 'premultiply' }).then((bmp) => { this.back({ id: j.id, bmp, w: d.w, h: d.h, ox: d.ox, oy: d.oy }); this.idle.push(one); this.next(); }); }); this.idle.push(one); this.next(); }); }
   private back(d: Done): void { const f = this.takers.get(d.id); this.takers.delete(d.id); f?.(d); }
   private next(): void { while (this.idle.length && this.line.length) { let i = this.line.findIndex((a) => a.urgent); if (i < 0) i = 0; this.idle.shift()!(this.line.splice(i, 1)[0]!.job); } }
   /** Dry drawings wait here for a moment between frames; each frame takes a few milliseconds' worth to the press. */

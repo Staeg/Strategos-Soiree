@@ -121,11 +121,42 @@ control once (`load/touch.ts`); a lost graphics context.
 
 - **Caught:** at 2x speed and above, a card's damage was taken off the shown
   health twice. Fixed.
-- **Open: Chrome's renderer crashed** (access violation, 0xC0000005) in five
-  runs of the photographing script, always with seed 5 and seven phases skipped,
-  about 80 seconds in, while the script retried a hover on a covered card. Six
-  later runs of the same case, three of them with the same hover, did not crash.
-  Nor did soaks of 105 seconds on the title, on an idle match and in play.
-  Memory was steady at about 290 MB. Cause unknown; the PC was short of memory.
+- **Chrome's renderer crashed** (access violation, 0xC0000005) in some runs of
+  the photographing script. Explained the same day, below: not the game.
+- Not run: the slow line, second visit, lost connection, long session, the RTX
+  4060, other browsers.
+
+## 29 December 2026: the crash, and a review
+
+**The crash was made by the test commands.** Every crashed run had been started
+under Git Bash's `timeout`, and died as its time ran out. A blank page with no
+game in it "crashes" the same way when `timeout` ends it, and does not without.
+So: never judge a crash from a run that was cut short; let scripts end themselves.
+
+Found by reading the code, fixed, and checked by `load/bugs.ts`, which fails on the old
+code: discard marks lost on playing a card or committing before the strategy;
+Ctrl+S, C, L and Z taken as game keys; heroes left standing in a pose after a card;
+highlights and the end screen of one match carried into the next; the board not
+refitted when the window changes; one broken frame reported on every frame; no
+way on when a painter cannot load.
+
+Median frame's own work, same match, nothing else running: 1.7 to 1.2 ms, by telling the
+graphics card only what changed. Cards in the hand are reused, not redrawn.
+
+Same production load test, median / worst of the second of two sets of **five**
+runs (the first was alike):
+
+| | Median / worst | Target | |
+|---|---|---|---|
+| Title | 201 / 213 | 1000 | pass |
+| Playable | 1637 / 1672 | 2000 | pass |
+| Dressed | 2761 / 2859 | 3500 | pass |
+| Median frame, zoom and fight | 6.1 / 6.1 | | |
+| Longest frame, zoom and fight | 18 / **79** | 50 | **one run in ten missed** |
+| Downloaded | 166 / 166 KB | 250 | pass |
+
+- **Open:** that single 79 ms frame, and one run of the first set whose fight ran at
+  14 ms a frame instead of 6. Neither came back. The page's own work never passed
+  11 ms in the profile, so the graphics card or the busy PC is likelier; not proved.
 - Not run: the slow line, second visit, lost connection, long session, the RTX
   4060, other browsers.
