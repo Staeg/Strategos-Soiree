@@ -210,7 +210,7 @@ def convexity(me):
         np.add.at(acc, e[:, a], (d * no[e[:, a]]).sum(1)); np.add.at(cnt, e[:, a], 1)
     return acc / np.maximum(cnt, 1)
 
-def paint(o, light=None, ao_dist=.6, samples=64, ao_floor=.22):
+def paint(o, light=None, ao_dist=.6, samples=64, ao_floor=.22, patina=0):
     """Colour x occlusion x worn edges (or x baked light), square-rooted so 8 bits hold the darks."""
     me = o.data
     alb = np.empty(len(me.vertices) * 4, np.float32); me.attributes['alb'].data.foreach_get('color', alb); alb = alb.reshape(-1, 4)
@@ -222,6 +222,9 @@ def paint(o, light=None, ao_dist=.6, samples=64, ao_floor=.22):
         ao = np.clip(bake(o, 'AO', samples)[:, 0], 0, 1)
         # Occlusion falls towards a warm brown, not black: painted, not photographed.
         k = (ao_floor + (1 - ao_floor) * ao)[:, None]
+        if patina:  # brass greens and blackens where no hand has polished it
+            ks = np.zeros(len(me.vertices)); uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers['UVMap'].data.foreach_get('uv', uv); li = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', li); ks[li] = np.floor(uv[::2] * 16)
+            q = ((ks == KINDS.index('metal')) * patina * np.clip((1 - ao) * 1.7 - .25 - edge, 0, 1))[:, None]; col = col * (1 - q) + np.array([.085, .125, .095]) * q
         col = col * (k * np.array([1, 1, 1]) + (1 - k) * np.array([.16, .05, .02]))
     else: col = col * light
     me.attributes.remove(me.attributes['alb'])

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Arena } from '../combat/arena.ts';
+import type { Fighter } from '../combat/fighter.ts';
 import { BATTLE, type Board, type Pick } from '../overworld/board.ts';
 import { rand, vec } from '../stage/particles.ts';
 import { lerpGrade } from '../stage/post.ts';
@@ -90,7 +91,7 @@ export class Director {
     this.stage.post.grade(lerpGrade(this.board.grade, arena.grade, smooth(THREE.MathUtils.clamp((t - 0.3) / 0.4, 0, 1))));
     if (this.t >= 1) {
       u.smoke!.value = 0;
-      if (this.mode === 'dive') { this.mode = 'fight'; ui.setView('fight'); performance.mark('landed'); this.exchange(0.7); }
+      if (this.mode === 'dive') { this.mode = 'fight'; ui.setView('fight'); performance.mark('landed'); this.meet(); }
       else { this.mode = 'board'; this.stage.post.grade(this.board.grade); ui.setView('board'); }
     }
   }
@@ -98,6 +99,18 @@ export class Director {
   private script(beats: Beat[]): void { this.clock = 0; this.beats = beats; }
   private at(p: THREE.Vector3): { x: number; y: number } { const q = p.clone().project(this.stage.cam); return { x: (q.x + 1) / 2 * innerWidth, y: (1 - q.y) / 2 * innerHeight }; }
   private hurt(who: 'left' | 'right', amount: number, p: THREE.Vector3): void { ui.hit(who, amount, this.at(p)); }
+
+  /** Each of them, close to, before anybody is hit. */
+  private meet(): void {
+    const a = this.arena!; const near = (f: Fighter, eye: [number, number, number], look: [number, number, number], fov: number) => shot(f.point(...eye), f.point(...look), fov);
+    const cut = (s: Shot, to: Shot) => () => { this.angle = s; this.angleTo = to; };
+    ui.setBusy(true);
+    this.script([
+      [0.25, cut(near(a.left, [1.25, 1.55, 2.1], [0, 1.72, 0], 30), near(a.left, [0.55, 1.95, 1.75], [0, 1.95, 0], 27))],
+      [2.05, cut(near(a.right, [-1.5, 1.5, 2.3], [0, 1.75, 0.2], 34), near(a.right, [-0.6, 2.0, 2.0], [0, 2.02, 0.3], 28))],
+      [3.85, () => { this.angle = this.angleTo = FIGHT; this.beats = []; this.exchange(0.6); }],
+    ]);
+  }
 
   /** The Duchess strikes, the Reliquary answers. */
   exchange(d = 0): void {

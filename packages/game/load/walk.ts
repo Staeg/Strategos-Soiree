@@ -12,7 +12,7 @@ try {
   const [x, y] = await p.evaluate(() => (globalThis as any).at); await p.mouse.click(x, y); await p.hover('.card:nth-child(2)'); await p.waitForTimeout(600); await snap('2inspect');
   console.log('board', await p.evaluate(() => { const i = (globalThis as any).__soiree.stage.r.info; return { calls: i.render.calls, tris: i.render.triangles, programs: i.programs.length }; }));
   await p.click('text=Begin the fight'); for (const [n, ms] of [['3dive', 750], ['4smoke', 250], ['5land', 550]] as const) { await p.waitForTimeout(ms); await snap(n); }
-  await mark('landed'); await p.waitForTimeout(150); await snap('6fight');
+  await mark('landed'); await p.waitForTimeout(1500); await snap('6a'); await p.waitForTimeout(1500); await snap('6b'); await p.waitForTimeout(900); await snap('6fight');
   console.log('fight', await p.evaluate(() => { const i = (globalThis as any).__soiree.stage.r.info; return { calls: i.render.calls, tris: i.render.triangles, programs: i.programs.length, tier: (globalThis as any).__soiree.stage.tier }; }));
   for (const [n, ms] of [['7chop', 750], ['8volley', 1500], ['9after', 1100]] as const) { await p.waitForTimeout(ms); await snap(n); }
   console.log(await p.evaluate(() => performance.getEntriesByType('mark').map((m) => `${m.name} ${Math.round(m.startTime)}`).join('  ')));

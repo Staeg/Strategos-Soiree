@@ -7,7 +7,7 @@
 .panel, .card { color: var(--ink); background: radial-gradient(120% 90% at 50% 0, #f4ead2, #dfd0ab 78%, #c9b483); border: 1px solid #6d4a1a; box-shadow: inset 0 0 0 3px #efe3c5, inset 0 0 0 4px #a8803a, 0 0 0 1px #0008, 3px 5px 0 #0005; }
 .panel { position: absolute; left: 24px; top: 24px; width: 330px; max-height: calc(100vh - 48px); overflow: auto; padding: 0 20px 16px; animation: slide .25s ease-out; }
 @keyframes slide { from { opacity: 0; transform: translateX(-16px); } }
-.panel header { height: 168px; margin: 4px -16px 10px; background-size: cover; background-position: 50% 12%; display: flex; align-items: end; border-bottom: 1px solid #a8803a; }
+.panel header { height: 168px; margin: 4px -16px 10px; background-size: cover; background-position: 50% 82%; display: flex; align-items: end; border-bottom: 1px solid #a8803a; }
 .panel h2 { font: 400 1.75rem/1.05 Fell, Georgia, serif; margin: 0; padding: 26px 16px 7px; width: 100%; background: linear-gradient(transparent, #eaddbd 62%); }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 0 10px; padding: 4px 0 8px; border-bottom: 1px solid #a8803a; text-align: center; }
 .stats dt { font-size: .82rem; color: #5d452a; } .stats dd { margin: 0; font: 700 1.3rem/1.1 Alegreya, sans-serif; font-variant-numeric: lining-nums; }
@@ -18,7 +18,7 @@
 .card:is(:hover, :focus-visible) { transform: translateY(-46px) scale(1.09); z-index: 2; outline: none; box-shadow: inset 0 0 0 3px #fff3d2, inset 0 0 0 4px #d9a441, 0 0 0 2px #f0a84088, 4px 9px 0 #0005; }
 .card h3 { font: 400 1.22rem/1.1 Fell, Georgia, serif; margin: 3px 0 7px 32px; white-space: nowrap; }
 .cost { position: absolute; left: 7px; top: 7px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 700 1.15rem/1 Alegreya, sans-serif; font-variant-numeric: lining-nums; color: #eaf6ff; background: radial-gradient(circle at 35% 30%, #7fc0e8, #1f5c8c 60%, #0f3350); box-shadow: 0 0 0 2px #c9973f, 0 0 0 3px #6d4a1a; }
-.art { height: 104px; background-size: cover; background-position: 50% 14%; border: 1px solid #8a6427; }
+.art { height: 104px; background-size: cover; background-position: 50% 62%; border: 1px solid #8a6427; }
 .kind { margin: 5px 0 1px; font-size: .84rem; color: #75501d; text-transform: capitalize; } .text { margin: 0; font-size: .95rem; line-height: 1.22; }
 .rules { position: absolute; left: 50%; margin-left: -150px; bottom: calc(100% + 12px); width: 300px; padding: 10px 14px; background: #120d09f0; color: var(--ivory); border-left: 2px solid var(--brass); font-size: .92rem; line-height: 1.3; opacity: 0; pointer-events: none; transition: opacity .15s .25s; } .rules p { margin: 0 0 5px; } .card:is(:hover, :focus-visible) .rules { opacity: 1; }
 .corner { position: absolute; right: 24px; bottom: 22px; display: flex; flex-direction: column; align-items: center; gap: 10px; } .corner small { width: 200px; text-align: center; min-height: 2.6em; font-size: .88rem; line-height: 1.3; text-shadow: 0 1px 6px #000; }

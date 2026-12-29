@@ -1,6 +1,7 @@
 """The arcade behind the opera house: marble, brass and seawater. Its light is baked into its vertices."""
-import os, sys, random; sys.path.insert(0, os.path.dirname(__file__))
-from lib import *
+import os, sys, random; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sculpt import *
+import duchess_head
 reset(); random.seed(5)
 M, DK, VEL = (.50, .45, .37), (.10, .12, .125), (.30, .022, .035)
 def P(o, *a, step=.9, **k): return add(dense(o, step) if step else o, *a, bone=None, **k)
@@ -84,7 +85,10 @@ no = bpy.data.objects.new('n', me); bpy.context.collection.objects.link(no); me.
 s0 = mark()
 P(lathe([(1.35, 0), (1.35, .9), (1.15, 1.0), (1.15, 1.3)], 8), DK, 'stone', smooth=20)
 P(lathe([(1.0, 1.3), (.92, 2.2), (.70, 3.6), (.55, 4.7), (.66, 5.4), (.74, 5.9), (.55, 6.35), (.22, 6.6), (.2, 6.85)], 48, lambda t, k, r, z: (r * (1 + .10 * math.cos(12 * t) * max(0, 1 - 1.7 * k)), z), sy=.8), BRONZE, 'metal', step=.6)
-P(ball(.36, (0, 0, 7.15), (.85, .95, 1.2), 20, 14), BRONZE, 'metal', step=0)
+f_ = slim(relax(duchess_head.face(.012, asleep=True).mesh(), 1, .4), .12); P(place(f_, (0, -.10, 7.22), (.18, 0, 0), 1.12), BRONZE, 'metal', step=0, smooth=180, wear=1.6)
+for s in (-1, 1): # a hood falling to the shoulders
+    P(tube(curve([(s * .10, .10, 7.80), (s * .44, .06, 7.45), (s * .46, .02, 7.0), (s * .62, -.02, 6.45)], 6), lambda t: .13 + .05 * t, 12), BRONZE, 'metal', step=0)
+P(place(ball(.50, seg=24, rings=14), (0, .16, 7.32), scale=(.95, .85, 1.1)), BRONZE, 'metal', step=0)
 for k in range(7): a = math.radians(20 + 140 * k / 6); P(tube([(math.cos(a) * .3, .12, 7.3 + math.sin(a) * .3), (math.cos(a) * .95, .15, 7.3 + math.sin(a) * .95)], lambda t: .07 * (1.1 - t), 5), BRASS, 'metal', step=0)
 for s in (-1, 1): P(tube(curve([(s * .6, 0, 6.05), (s * 1.0, -.3, 6.4), (s * .75, -.7, 7.4), (s * .16, -.8, 8.2)], 5), lambda t: .23 - .10 * t, 12), BRONZE, 'metal', step=0)
 P(ball(.46, (0, -.8, 8.65), seg=20, rings=12), (1, .66, .30), 'glow', emit=.55, step=0); P(ring(.48, .05, (0, -.8, 8.65), seg=24), BRASS, 'metal', step=0); P(cyl(.3, .16, .2, (0, -.8, 8.1)), BRASS, 'metal', step=0)
@@ -110,13 +114,11 @@ P(tube(curve([(0, 0, 2.05), (0, .3, 2.6), (0, 1.2, 2.7), (0, 1.8, 2.0)], 5), .09
 tank = group(s0)
 for x, y, t in ((-6.6, 9.3, .2), (6.5, 9.5, -.2), (-5.4, 10.2, .1), (11.2, 2.0, -1.4), (-11.4, 1.2, 1.4)): stamp(tank, (x, y, 0), t)
 
-# Ruin: a fallen column, rubble, a drowned piano's worth of planks, ribs of a whale
+# Ruin: a fallen column, rubble
 for k, (x, y, a) in enumerate(((-9.4, -1.8, .5), (-7.7, -3.0, .62))): P(rough(dense(lathe([(.5, 0), (.5, 1.9)], 18), .3), .05, 2, k), DK, 'glass', step=0).data.transform(Matrix.Translation((x, y, .48)) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Rotation(H, 4, 'Y'))
 for k in range(46):
     a = random.uniform(-.7, math.pi + .7); R = random.uniform(8.2, 13); s = random.uniform(.10, .42) * (1.3 if R > 10 else .8)
     P(rough(place(ball(s, seg=7, rings=5), (math.cos(a) * R, math.sin(a) * R, s * .3), (random.random() * 3, random.random() * 3, 0), (1.3, .9, .7)), s * .5, 3, k), M if k % 3 else DK, 'stone', step=0, smooth=15)
-for s in (-1, 1):
-    for k in range(5): P(tube(curve([(s * (8.6 + k * .75), -3.4 + k * 1.15, -.2), (s * (9.5 + k * .75), -3.4 + k * 1.15, 1.7), (s * (8.9 + k * .75), -3.5 + k * 1.15, 3.3 - .22 * k)], 6), lambda t: .13 * (1.15 - t), 7), (.72, .66, .52), 'skin', step=0)
 
 # Light: the clock, the sea outside, neon, candles
 light('AREA', (0, 13.0, 5.4), (1, .56, .22), 620, 5, (0, 0, 0)); light('POINT', (0, 4, 8.0), (1, .66, .32), 300, 1.4); light('POINT', (0, 12.0, 9.6), (1, .13, .05), 330, 1)

@@ -3,7 +3,10 @@ import { cardDef, heroDef, type CardId, type HeroId } from '@soiree/sim';
 import { createSignal, For, Show, type JSX } from 'solid-js';
 import { render } from 'solid-js/web';
 import duchess from '../plates/duchess.webp';
+import rekindle from '../plates/rekindle.webp';
 import reliquary from '../plates/reliquary.webp';
+import snuff from '../plates/snuff.webp';
+import waxSeal from '../plates/waxseal.webp';
 import type { Director } from '../director/director.ts';
 import type { Pick } from '../overworld/board.ts';
 import './hud.css';
@@ -19,6 +22,7 @@ const [said, say] = createSignal('');
 const [hits, setHits] = createSignal<Hit[]>([]);
 const WHO = { left: 'tallowDuchess', right: 'brassReliquary' } as const satisfies Record<string, HeroId>;
 const PLATE: Partial<Record<HeroId, string>> = { tallowDuchess: duchess, brassReliquary: reliquary };
+const ART: Partial<Record<CardId, string>> = { snuff, waxSeal, rekindle };
 const full = { left: heroDef(WHO.left).stats.hp, right: heroDef(WHO.right).stats.hp };
 const [hp, setHp] = createSignal({ ...full });
 /** Every caption is on the page from the start and only fades, so none has to be painted mid-blow. */
@@ -60,7 +64,7 @@ function Card(p: { id: CardId; owner: HeroId; tilt: number }): JSX.Element {
   return (
     <article class="card" tabindex="0" style={{ '--tilt': `${p.tilt}deg`, '--drop': `${Math.abs(p.tilt) * 2.2}px` }}>
       <span class="cost">{d.cost}</span><h3>{d.name}</h3>
-      <div class="art" style={{ 'background-image': `url(${PLATE[p.owner]})` }} />
+      <div class="art" style={{ 'background-image': `url(${ART[p.id] ?? PLATE[p.owner]})` }} />
       <p class="kind">{d.stages.includes('play') ? `Initiative ${d.initiative}` : d.stages.join(', ')}</p>
       <p class="text">{d.text}</p>
       <div class="rules" role="note"><For each={cardRules(p.id)}>{(l) => <p>{l}</p>}</For></div>

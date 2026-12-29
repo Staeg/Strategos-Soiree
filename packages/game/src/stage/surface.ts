@@ -9,10 +9,10 @@ import * as THREE from 'three';
  */
 //                 metal rough layer scale bump
 const KINDS: Record<string, [number, number, number, number, number]> = {
-  wax: [0, 0.36, 0, 0.55, 0.12], metal: [1, 0.25, 1, 0.8, 0.10], stone: [0, 0.82, 0, 0.7, 0.9], brick: [0, 0.85, 2, 0.35, 1.1],
+  wax: [0, 0.36, 0, 0.55, 0.12], metal: [1, 0.27, 1, 0.8, 0.035], stone: [0, 0.82, 0, 0.7, 0.9], brick: [0, 0.85, 2, 0.35, 1.1],
   cloth: [0, 0.78, 3, 2.2, 0.55], leaf: [0, 0.80, 3, 0.6, 1.6], glass: [0.1, 0.08, 0, 0.6, 0.05], flame: [0, 1, 0, 1, 0],
   floor: [0, 0.30, 0, 0.35, 0.25], water: [0.2, 0.08, 0, 0.12, 0.5], ground: [0, 0.95, 3, 0.25, 0.9], roof: [0.1, 0.62, 2, 0.8, 0.9],
-  skin: [0, 0.34, 0, 0.9, 0.12], cobble: [0, 0.66, 2, 0.55, 1.2], glow: [0, 1, 0, 1, 0], iron: [0.75, 0.42, 1, 0.9, 0.25],
+  skin: [0, 0.40, 0, 0.9, 0.03], cobble: [0, 0.66, 2, 0.55, 1.2], glow: [0, 1, 0, 1, 0], iron: [0.75, 0.42, 1, 0.9, 0.25],
 };
 const ORDER = ['wax', 'metal', 'stone', 'brick', 'cloth', 'leaf', 'glass', 'flame', 'floor', 'water', 'ground', 'roof', 'skin', 'cobble', 'glow', 'iron'];
 const f = (x: number) => x.toFixed(3);
@@ -88,7 +88,13 @@ export function surface(o: SurfaceOptions = {}): Surface {
         #ifdef USE_INSTANCING
           vAt = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
         #endif`)
-      .replace('attribute vec2 uvKind;', '');
+      .replace('attribute vec2 uvKind;', '')
+      // A strong tint is a livery: it dyes only what was left white for it, not faces, brass or boots.
+      .replace('#include <color_vertex>', `#include <color_vertex>
+        #ifdef USE_INSTANCING_COLOR
+          { vec3 ic = instanceColor.rgb; float strong = step(0.2, max(ic.r, max(ic.g, ic.b)) - min(ic.r, min(ic.g, ic.b)));
+            float white = smoothstep(0.80, 0.86, color.b / max(color.r, 0.01)); vColor.rgb = color.rgb * mix(ic, vec3(1.0), strong * (1.0 - white)); }
+        #endif`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         precision highp sampler2DArray;
@@ -128,7 +134,7 @@ export function surface(o: SurfaceOptions = {}): Surface {
         }
         if (uTeam > 0.5 && paint.g > paint.r * 1.7 && paint.b > paint.r * 1.7) paint = vec3(paint.g * 1.25 + 0.02, paint.r * 0.6 + paint.g * 0.12, paint.b * 0.48);
         if (uFlip > 0.5 && kind == 8) discard;
-        paint *= kind == 1 || kind == 0 ? mix(0.86, 1.14, tone) : mix(0.66, 1.34, tone);
+        paint *= kind == 12 ? mix(0.95, 1.05, tone) : kind == 1 ? mix(0.93, 1.07, tone) : kind == 0 ? mix(0.86, 1.14, tone) : mix(0.66, 1.34, tone);
         // Leaves and ground wander in hue, as a painter's greens do.
         if (kind == 5 || kind == 10) paint = mix(paint, paint * vec3(1.35, 1.05, 0.6), smoothstep(0.45, 0.8, tone) * 0.7);
         diffuseColor.rgb = paint;

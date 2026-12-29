@@ -1,6 +1,7 @@
 """A corner of the estate: mid lane with our outer tower, streets, gardens, and the unmapped country round it."""
-import os, sys, random; sys.path.insert(0, os.path.dirname(__file__))
+import os, sys, random; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+import cast
 reset(); random.seed(3)
 STONE, BRICK, SLATE = (.30, .245, .175), (.27, .085, .042), (.125, .15, .185)
 GRASS, HEDGE, LEAFC, AUT = (.13, .17, .045), (.055, .115, .03), (.09, .16, .035), (.38, .17, .035)
@@ -76,6 +77,11 @@ def hedge(p, q, h=.85, w=.6):
     A(rough(dense(box((d.length, w, h), (p + q) / 2 + Vector((0, 0, h / 2)), (0, 0, math.atan2(d.y, d.x)), .10), .95), .09, 2.2, p.x), HEDGE, 'leaf', smooth=80)
 
 PEDESTALS = []
+def bracket(e, r0, r1, z):
+    """A corbelled ledge for a gun to stand on."""
+    s = Vector((-e.y, e.x, 0)); w = 1.05; up = Vector((0, 0, 1)); ring_ = lambda zz, r, ww: [e * r0 - s * ww + up * zz, e * r - s * ww + up * zz, e * r + s * ww + up * zz, e * r0 + s * ww + up * zz]
+    vs = ring_(z - 1.5, r0 + .12, .25) + ring_(z - .75, (r0 + r1) / 2, .75) + ring_(z - .22, r1, w) + ring_(z, r1, w)
+    return vs, [(k * 4 + i, k * 4 + (i + 1) % 4, k * 4 + 4 + (i + 1) % 4, k * 4 + 4 + i) for k in range(3) for i in range(4)] + [(12, 13, 14, 15)]
 def tower(side):
     s = mark(); team = (TEAL, ROSE)[side]
     A(lathe([(3.5, 0), (3.5, .5), (3.1, .7), (3.1, 1.1), (2.7, 1.3)], 8), STONE, 'stone', smooth=20)
@@ -93,7 +99,10 @@ def tower(side):
                 for j in (0, 1): v = i * 3 + j; fs.append((v, v + 1, v + 4, v + 3))
             f = obj(vs, fs); m = f.modifiers.new('t', 'SOLIDIFY'); m.thickness = .05; apply(f); A(f, team, 'cloth')
         else: # guns look out from the gallery
-            A(tube([e * 2.2 + Vector((0, 0, 8.4)), e * 3.7 + Vector((0, 0, 8.75))], lambda t: .24 - .07 * t, 8), BRASS, 'metal')
+            M = Matrix.Translation(e * 2.95 + Vector((0, 0, 8.16))) @ Matrix.Rotation(b - math.pi / 2, 4, 'Z') @ Matrix.Scale(1.15, 4); cast.gun(A, M, team)
+            A(obj(*bracket(e, 2.2, 3.55, 8.16)), STONE, 'stone', smooth=20)
+            for lx in (-.95, .95): A(tube([e * 3.4 + Vector((-e.y, e.x, 0)) * lx + Vector((0, 0, 8.16)), e * 3.4 + Vector((-e.y, e.x, 0)) * lx + Vector((0, 0, 8.75))], .06, 6), BRASS, 'metal'); A(ball(.11, e * 3.4 + Vector((-e.y, e.x, 0)) * lx + Vector((0, 0, 8.85)), seg=8, rings=6), GOLD, 'metal')
+            cast.carved(A, Matrix.Translation(e * 2.72 + Vector((0, 0, 1.25))) @ Matrix.Rotation(b + math.pi / 2, 4, 'Z'), 3.3, STONE)
     A(lathe([(2.1, 7.6), (2.75, 7.9), (2.75, 8.15), (2.4, 8.2), (2.4, 10.3), (2.85, 10.5), (2.85, 10.75)], 8), STONE, 'stone', smooth=20)
     A(lathe([(2.55, 10.7), (2.6, 11.2), (2.2, 12.3), (1.35, 13.1), (.55, 13.5), (.5, 13.6)], 32, lambda t, k, r, z: (r * (1 + .035 * abs(math.sin(8 * t))), z)), (.10, .27, .20) if side == 0 else BRONZE, 'metal')
     A(lathe([(.42, 13.5), (.42, 14.5), (.62, 14.6), (.3, 15.1), (.06, 15.6), (.0001, 17.2)], 12), BRASS, 'metal'); A(ball(.24, (0, 0, 15.9), seg=12, rings=8), GOLD, 'metal')
@@ -135,7 +144,7 @@ for c0 in ((0, 0), (1, -1)):
         hedge(at(*c0) + along * -5 + side * s * 7.9, at(*c0) + along * 5 + side * s * 7.9, .7)
 for p in PEDESTALS: # little winged victories
     A(place(lathe([(.75, 0), (.75, .3), (.55, .4), (.5, 1.3), (.66, 1.4), (.0001, 1.42)], 8, cap=False), p), STONE, 'stone', smooth=20)
-    A(place(lathe([(.34, 1.4), (.22, 2.0), (.26, 2.5), (.10, 2.75), (.14, 2.95), (.0001, 3.12)], 12, cap=False), p), BRONZE, 'metal')
+    cast.carved(A, Matrix.Translation(Vector(p) + Vector((0, 0, 1.4))) @ Matrix.Rotation(LANE_DIR + (0 if side.dot(p - at(0, 0)) > 0 else math.pi), 4, 'Z'), 2.3, BRONZE, 'metal', 'up')
     for s in (-1, 1): A(place(rough(ball(.5, seg=10, rings=6), .1, 3), p + along * s * .5 + Vector((0, 0, 2.75)), (0, 0, LANE_DIR), (1, .18, .75)), BRASS, 'metal')
 
 # Streets
@@ -204,11 +213,8 @@ board = join(); paint(board, ao_dist=3.2, samples=48, ao_floor=.16); board.name 
 things, places = repeated(ao_dist=1.6, samples=48, ao_floor=.16); notes('board', places)
 
 # ---- things that move --------------------------------------------------------
-LIV = (.62, .62, .62) # white where the game tints it
-A(lathe([(.17, .28), (.24, .42), (.27, .62), (.20, .86), (.08, .92)], 10), LIV, 'cloth'); A(ball(.15, (0, 0, 1.03), seg=10, rings=7), BRASS, 'metal'); A(lathe([(.24, 1.10), (.24, 1.13), (.15, 1.14), (.14, 1.36), (.0001, 1.38)], 10), SOOT, 'cloth')
-for s in (-1, 1): A(tube([(s * .09, 0, .32), (s * .10, 0, 0)], .06, 5), IRON, 'iron'); A(tube([(s * .24, 0, .78), (s * .30, -.12, .52)], .05, 5), LIV, 'cloth'); A(ball(.028, (s * .05, -.14, 1.05), seg=6, rings=4), (1, .7, .3), 'glow', emit=.5)
-A(tube([(.30, -.14, .25), (.30, -.14, 1.55)], .025, 5), IRON, 'iron'); A(place(lathe([(.06, 0), (.0001, .28)], 4), (.30, -.14, 1.55)), (.7, .66, .58), 'metal', smooth=10); A(ring(.09, .022, (0, .24, .66), (math.pi / 2, 0, 0), 10, 5), BRASS, 'metal')
-minion = join(); paint(minion, ao_dist=.3); minion.name = 'minion'
+cast.minion()
+minion = join(); paint(minion, ao_dist=.16, ao_floor=.12); minion.name = 'minion'
 A(box((3.6, 1.35, 1.25), (0, 0, 1.0), bevel=.08), (.05, .22, .20), 'cloth'); A(box((3.9, 1.5, .16), (0, 0, 1.72), bevel=.05), BRASS, 'metal'); A(box((2.6, 1.0, .3), (0, 0, 1.92), bevel=.08), (.4, .34, .25), 'stone')
 for s in (-1, 1):
     for k in range(5): A(box((.46, .06, .5), (-1.3 + k * .65, s * .68, 1.2)), (1, .58, .2), 'glow', emit=.2)
